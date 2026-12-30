@@ -1665,3 +1665,17 @@ Reviewed the `cocktail_specimen` list icons after Aaron flagged identical red hi
 **Gotchas hit:** Updating `icons.html` with a bare `{%- else -%}` target matched both `glass_icon` and `cocktail_specimen` — caught immediately and replaced cleanly; `warm_mug` needed a tone branch so `Hot Toddy` does not inherit `grad-irish`.
 
 **Open / next:** Spot-check the updated icons on live `www.bomu.lol`; backlog `#17` Neon password rotation, `#23` last-seen tracking, and sending sign-in links to friends.
+
+### 2026-12-30 — Scanner rebuilt, dead API key replaced, 17 mezcal and gin recipes (Claude)
+
+**Scanner outage.** Aaron's scans kept failing with "give it another try in a minute". Vercel's log showed `401 Unauthorized` from Anthropic: the `ANTHROPIC_API_KEY` in Vercel was dead (credit was fine at $8.15). Aaron made a new key, updated Vercel and `.env`, and redeployed; a one-photo scan went through on live at 13:57.
+
+**Scanner rebuilt** (`app.py`, `scan.html`, `components/photo_upload.html`, `base.html`): one page, `/scan`, replaces the bottle and shelf pages (`/scan-bulk` is an alias; `scan_bulk.html` and `confirm_bottle.html` deleted). Up to 6 photos per scan in one Claude call, separate "Take a photo" and "Choose photos" buttons (the old input had `capture`, which forced the camera), previews with remove, and errors that say whether retrying helps and carry a code. Uploads are read in memory, so there is no upload folder.
+
+**Catalog 171 -> 188** (`import_mezcal_gin_2026_12.py`, run on `bomu.db` and Neon): 9 mezcal, 8 gin, including the first gin Dry Martini, plus 3 Mixers rows (`Fresh basil`, `Green grapes`, `Pineapple syrup`). Copy in `about_text.py`; each spec's source URL is in the script. Also: yellow Chartreuse no longer suggests green (`suggestions.py`), and basil drinks get a green icon.
+
+**Verified:** `verify_routes.py` 0 failures, `check_specs.py` 0 flags across 188, `sweep_namematch.py` 0 BROKEN, 188 on live `/explore`, no errors in Vercel's last hour. The picker was driven in a phone-sized Chromium with six 12 MP photos and a fake Claude client.
+
+**Gotchas hit:** `base.html` styles `input[type="file"]` at full width, which beat a plain class and laid one invisible input over the other button; only a real browser click caught it. Ordinary flashes fade after 4 s, so Aaron's screenshot of the failure showed nothing. A key changed in `.env` alone does nothing for the live site.
+
+**Open / next:** Antigravity: #26, the 17 photos. Not yet tried on live: several photos in one scan. Aaron: #17 Neon password. Then #23 (last-seen) and sign-in links for friends.

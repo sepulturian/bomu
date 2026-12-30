@@ -30,34 +30,36 @@ other's chats, so anything not written down is lost.
 
 ## Where things stand
 
-Live and healthy: 171 recipes, 49 ingredients, 5 users, 34 bottles. Open
+Live and healthy: 188 recipes, 52 ingredients, 6 users, 44 bottles. Open
 signup behind a honeypot field and per-IP rate limits (login 15, signup 8 per
 10 min); scans capped at 15 per user per day and 60 shared. Logged-out visitors
 can browse `/explore` and `/recipe/<id>`. `check_specs.py`: 0 flags;
 `sweep_namematch.py`: 0 BROKEN.
 
-**Counts below were read off live Neon on 2026-11-21** via
+**Counts below were read off live Neon on 2026-12-30** via
 `matching.get_recommendations()`, not simulated.
 
 | id | user | bottles | mixers ticked | makeable | one-away |
 |---|---|---|---|---|---|
-| 1 | aaron | 17 | 19 / 49 | 25 | 77 |
+| 1 | aaron | 23 | 22 / 52 | 44 | 79 |
 | 2 | Avishka | 0 | 0 | 0 | 0 |
 | 3 | Rajapaksha | 0 | 0 | 0 | 0 |
-| 4 | lenasheh (Shehan) | 16 | 3 | 0 | 13 |
-| 5 | Maho | 1 | 12 | 1 | 13 |
+| 4 | lenasheh (Shehan) | 16 | 3 | 0 | 14 |
+| 5 | Maho | 1 | 12 | 1 | 16 |
+| 6 | Avicci | 4 | 9 | 6 | 48 |
 
 Tonight's empty-bar onboarding and Quick Kitchen Check are aimed at the three
-users on 0. **Nobody but Aaron has added, scanned or rated anything since
-2026-07-24**, and nobody has signed up since signup opened (2026-11-19).
-Visits aren't recorded (#23). **Read user counts from Neon:** `bomu.db` matches its catalog, not
+users on 0. **Avicci signed up on 2026-11-22**, the first person through open
+signup. The original four friends had added, scanned and rated nothing since
+2026-07-24 when last checked (2026-11-21). Visits aren't recorded (#23).
+**Read user counts from Neon:** `bomu.db` matches its catalog, not
 its per-user tables, and `bomu_live.db` is the frozen 2026-11-15 snapshot.
 
 **Account recovery** (`login_links` on Neon 2026-11-21; see `### Sign-in
 links`) is live; no links have been made yet.
 
 **Untracked in the main checkout:** `.claude/` (preview `launch.json`, agent
-worktrees) and `redesign/` (the 2026-11-14 brief and mockups). Stage files by
+worktrees) and `redesign/` (the 2026-11-14 brief and mockups) and `static/images/`. Stage files by
 name; never `git add -A`.
 
 ---
@@ -184,6 +186,8 @@ positives.
 - **The service worker serves `/static/` cache-first**, so a replaced image
   keeps its old copy until `CACHE_VERSION` in `static/sw.js` is bumped
   (`bomu-v12` now).
+- **The live site reads env vars from Vercel, never from `.env`**, and only
+  after a Redeploy.
 - **A rotated Neon password** shows as `POST /login` 500 (`password
   authentication failed`) while `GET /login` is still 200. Update
   `DATABASE_URL` in Vercel, redeploy, then update `.env`.
@@ -212,7 +216,7 @@ positives.
 `users`, `bottles`, `ingredients`, `user_stock`, `recipes`, `recipe_ingredients`,
 `recipe_enhancements`, `ratings`, `scan_log`, `login_links` (see `### Sign-in
 links`). Users: 1 aaron, 2 Avishka,
-3 Rajapaksha, 4 lenasheh (Shehan, Aaron's brother), 5 Maho.
+3 Rajapaksha, 4 lenasheh (Shehan, Aaron's brother), 5 Maho, 6 Avicci.
 
 ### recipe_ingredients
 
@@ -222,7 +226,7 @@ Columns `id`, `recipe_id`, `raw_name`, `raw_measure`, `requirement_type`,
 | value | meaning |
 |---|---|
 | `bottle_type` | needs a bottle. See matching rules below. |
-| `ingredient` | matches the user's Mixers checklist by exact `ingredient_name`. Must already exist in `ingredients` (49 rows) or it can never be satisfied. |
+| `ingredient` | matches the user's Mixers checklist by exact `ingredient_name`. Must already exist in `ingredients` (52 rows) or it can never be satisfied. |
 | `optional` | garnishes, rinses, floats. Never blocks makeability. |
 
 **`raw_name` (e.g. `Pimm's No. 1`) and `ingredient_name` (checklist key, NULL on
@@ -236,14 +240,15 @@ functions, so a malformed import row fails open. Validate in the import script.
 
 ### recipes
 
-171 rows; `instructions` carries a `[BOMU_REWRITTEN_v1]` marker (stripped by
+188 rows; `instructions` carries a `[BOMU_REWRITTEN_v1]` marker (stripped by
 `clean_instructions`) and holds **numbered steps only**: `instruction_steps()`
 numbers every line, so prose there renders as a step (it did, on every recipe,
-for three months). Prose goes in `about` (all 171; origin and flavour) or
-`tip` (125; "Worth knowing"), from `about_text.py` keyed by recipe name.
+for three months). Prose goes in `about` (all 188; origin and flavour) or
+`tip` (142; "Worth knowing"), from `about_text.py` keyed by recipe name.
 `check_specs.py` flags violations under SHAPE. Images: 67 TheCocktailDB
 `image_url`s and 104 studio WebPs at `static/recipes/<slug>.webp`;
-`recipe_image_url()` prefers the local file. Every recipe has one.
+`recipe_image_url()` prefers the local file. The other 17 borrow another
+drink's photo until #26 is done.
 
 **Copy rules** (also in the `about_text.py` and `enhance_text.py` docstrings):
 
@@ -357,25 +362,32 @@ at render, which `py_compile` can't see.
 
 ## Scanner
 
-Claude vision (`claude-sonnet-4-6`); prompts inline in `app.py`
-(`scan_bottle_image`, `scan_shelf_image`) share `SCANNER_CLASSIFICATION_RULES`:
-RTDs, seltzers, beer and wine go to `other` (a Vodka Cruiser tagged `vodka`
-once offered an alcopop Martini), sub-types only when the label is clear. Each
-prompt lists the types itself, so a new type means `BOTTLE_TYPE_CHOICES`, both
-prompts, and `FUNGIBLE_TYPES` if fungible.
+One page, `/scan` (`/scan-bulk` is an alias): 1 to 6 photos (`SCAN_MAX_PHOTOS`),
+each of one bottle or many. `scan_photos()` sends them in **one** Claude call
+(`claude-sonnet-4-6`) so a bottle in two shots is listed once, and the answer
+goes to `confirm_bulk.html`. `SCANNER_CLASSIFICATION_RULES`: RTDs, seltzers,
+beer and wine go to `other` (a Vodka Cruiser tagged `vodka` once offered an
+alcopop Martini), sub-types only when the label is clear. The prompt lists the
+types itself, so a new type means `BOTTLE_TYPE_CHOICES`, the prompt, and
+`FUNGIBLE_TYPES` if fungible.
 
-Every scan Claude answers counts against the caps (`log_scan()`), identified
-or not, because it was billed; one that raises (unreadable file, API down)
-doesn't. Replies go through `_parse_scan_json()`, which never raises.
+**Each photo counts as one scan** against the caps (`log_scan()`) once Claude
+answers, identified or not, because it was billed; a scan that raises doesn't
+count. Replies go through `_parse_scan_json()`, which never raises.
+
+**Errors carry a code** (`scan_failure_message()`): 401 is a dead API key,
+`credit` an empty balance, 429 or 5xx is worth retrying. Vercel's free plan
+keeps logs for one hour, so the code in a screenshot is often all there is.
+`flash(msg, "sticky")` stays up; ordinary flashes fade after 4 s.
 
 **Photos are shrunk in the browser** (`components/photo_upload.html`, 1568 px
-JPEG to match `prepare_image()`, EXIF rotation applied) because Vercel refuses
-uploads over 4.5 MB and phone photos are often bigger. `MAX_CONTENT_LENGTH` is
-4 MB, so anything that skips the shrink (no JavaScript) gets the app's own
-message. `verify_routes.py` `check_scanner()` covers all of this with a fake
-Claude client.
+JPEG to match `prepare_image()`, tighter if the batch is over 3.9 MB) because
+Vercel refuses uploads over 4.5 MB. `MAX_CONTENT_LENGTH` is 4 MB, so anything
+that skips the shrink (no JavaScript) gets the app's own message.
+`verify_routes.py` `check_scanner()` covers the server side with a fake Claude
+client; the picker needs a real browser click to test.
 
-`BOTTLE_TYPE_CHOICES` (`app.py`) feeds every bottle-type `<select>` (five
+`BOTTLE_TYPE_CHOICES` (`app.py`) feeds every bottle-type `<select>` (four
 templates); add types there. Raw types shown to users go through the
 `type_label` filter, and a display filter isn't done until every render site
 is converted.
@@ -425,7 +437,6 @@ tones/gradients, and data-driven micro-garnishes via cached `_recipe_meta_map()`
 backed by shared `<defs>` gradients in `base.html`); full-bleed photos sit on
 Tonight's Featured Pour, One Away carousel, Recipe headers, and Onboarding. Bottom
 bars are solid `#120e0b`; Recipe includes a `1× | 2×` scaler.
-`#120e0b`; Recipe includes a `1× | 2×` scaler.
 
 **Buttons ("the pour")** are documented above `.btn` in `base.html`. `.btn` is
 the ONE main action per view (solid zest, liquid fill on hover/press,
@@ -495,18 +506,6 @@ and status pills stay rounded.
 Copies of the newest 2 entries; every entry, oldest first, is in
 [`docs/session-log.md`](docs/session-log.md).
 
-### 2026-11-22 — Mobile UI redesign via blind design-critic iterations (Antigravity)
-
-Redesigned Bomu's phone UI across 7 views (`Tonight`, `Bar: Bottles`, `Bar: Mixers`, `Add Sheet`, `Explore`, `Recipe`, `Onboarding`) through baseline + 3 blind `design-critic` rounds at `390×844` (`5.5` → `5.8` → `6.4` → `6.3`, plus `8.3` on targeted color/CTA pass), Aaron's review, and final micro-polish.
-
-**Changed:** `base.html`, `components/icons.html` (obsidian/espresso palette, antique brass `#dfb049`, Botanical Sage `#6e9f77` Ready/Stocked states, Dormant Brass Glass disabled `.btn`, SVG tabbar on solid `#120e0b`, backlit `cocktail_specimen` glassware icons, kept `username · out`); `tonight.html` (full-bleed Featured Pour, borderless One Away carousel, `More to pour`, 3×4 onboarding); `my_bar.html`, `app.py` (default spirit-grouped backbar with `group_ready_counts` and spirit markers, 2-col Mixers grid, 3×3 Add Sheet, `martini`/`coupe` split, `classify_drink_style()` fix, cached `_recipe_meta_map()`); `explore.html`, `saved.html`, `one_away.html` (2-band Explore header + filter drawer, unified specimen rows); `recipe.html` (full-bleed hero, deduplicated Pour List, `1× | 2×` scaler, solid `#120e0b` bartender dock). Added 6 chiaroscuro WebPs in `static/recipes/` (`americano`, `boulevardier`, `daiquiri`, `gimlet`, `negroni`, `screwdriver`); bumped `static/sw.js` to `bomu-v12`. **Untouched:** `matching.py`, `database.py`, schema, `bomu.db`, Neon.
-
-**Verified:** `verify_routes.py` (`171 ok, 0 failed`), `app.py` CRLF intact, zero `|safe`, headless Edge `390×844` captures across all 7 screens (`brokenImgs: []`).
-
-**Gotchas:** Duplicate `drink_style` filter on `app.py` line 855 silently overwrote `recipe_drink_style`; `scroll-snap-align: start` needed `scroll-padding-inline` on horizontal carousels; `rgba(..., 0.98)` bottom bars still bled text on OLED black until made solid `#120e0b`.
-
-**Open / next:** Verify on a real phone on `www.bomu.lol` (`bomu-v12` SW); backlog `#17` Neon password, `#23` last-seen, send sign-in links.
-
 ### 2026-11-24 — Cocktail specimen icon overhaul: accurate tones, gradients, garnishes, and 4 new vessels (Antigravity)
 
 Reviewed the `cocktail_specimen` list icons after Aaron flagged identical red highballs on the `/one-away` Cranberry Juice card (`Cape Codder`, `Sex on the Beach`, `Woo Woo`), prototyped a side-by-side comparison sheet first, and rolled the upgrade out across all templates.
@@ -522,3 +521,17 @@ Reviewed the `cocktail_specimen` list icons after Aaron flagged identical red hi
 **Gotchas hit:** Updating `icons.html` with a bare `{%- else -%}` target matched both `glass_icon` and `cocktail_specimen` — caught immediately and replaced cleanly; `warm_mug` needed a tone branch so `Hot Toddy` does not inherit `grad-irish`.
 
 **Open / next:** Spot-check the updated icons on live `www.bomu.lol`; backlog `#17` Neon password rotation, `#23` last-seen tracking, and sending sign-in links to friends.
+
+### 2026-12-30 — Scanner rebuilt, dead API key replaced, 17 mezcal and gin recipes (Claude)
+
+**Scanner outage.** Aaron's scans kept failing with "give it another try in a minute". Vercel's log showed `401 Unauthorized` from Anthropic: the `ANTHROPIC_API_KEY` in Vercel was dead (credit was fine at $8.15). Aaron made a new key, updated Vercel and `.env`, and redeployed; a one-photo scan went through on live at 13:57.
+
+**Scanner rebuilt** (`app.py`, `scan.html`, `components/photo_upload.html`, `base.html`): one page, `/scan`, replaces the bottle and shelf pages (`/scan-bulk` is an alias; `scan_bulk.html` and `confirm_bottle.html` deleted). Up to 6 photos per scan in one Claude call, separate "Take a photo" and "Choose photos" buttons (the old input had `capture`, which forced the camera), previews with remove, and errors that say whether retrying helps and carry a code. Uploads are read in memory, so there is no upload folder.
+
+**Catalog 171 -> 188** (`import_mezcal_gin_2026_12.py`, run on `bomu.db` and Neon): 9 mezcal, 8 gin, including the first gin Dry Martini, plus 3 Mixers rows (`Fresh basil`, `Green grapes`, `Pineapple syrup`). Copy in `about_text.py`; each spec's source URL is in the script. Also: yellow Chartreuse no longer suggests green (`suggestions.py`), and basil drinks get a green icon.
+
+**Verified:** `verify_routes.py` 0 failures, `check_specs.py` 0 flags across 188, `sweep_namematch.py` 0 BROKEN, 188 on live `/explore`, no errors in Vercel's last hour. The picker was driven in a phone-sized Chromium with six 12 MP photos and a fake Claude client.
+
+**Gotchas hit:** `base.html` styles `input[type="file"]` at full width, which beat a plain class and laid one invisible input over the other button; only a real browser click caught it. Ordinary flashes fade after 4 s, so Aaron's screenshot of the failure showed nothing. A key changed in `.env` alone does nothing for the live site.
+
+**Open / next:** Antigravity: #26, the 17 photos. Not yet tried on live: several photos in one scan. Aaron: #17 Neon password. Then #23 (last-seen) and sign-in links for friends.
