@@ -3,38 +3,85 @@
 {% set hide_tabbar = true %}
 {% from "components/icons.html" import ui_icon %}
 
-{% block title %}Scan Bottle &middot; Bomu{% endblock %}
+{% block title %}Scan Bottles &middot; Bomu{% endblock %}
 
 {% block content %}
+<style>
+    /* The real file inputs stay focusable but out of sight; their labels are
+       the buttons, so both still work with JavaScript off. */
+    input[type="file"].photo-input {
+        pointer-events: none;
+        position: absolute; width: 1px; height: 1px; min-height: 0;
+        margin: 0; padding: 0; border: 0; opacity: 0; overflow: hidden;
+    }
+    .photo-pickers { position: relative; display: flex; gap: 0.65rem; margin-bottom: 0.9rem; }
+    .photo-pickers .btn {
+        flex: 1; margin: 0; padding-inline: 0.5rem;
+        text-transform: none; cursor: pointer;
+    }
+    .photo-input:focus-visible + .btn { outline: 2px solid var(--zest); outline-offset: 2px; }
+    /* Laptops have no camera app to open, so the button would only repeat
+       "Choose photos". */
+    @media (hover: hover) and (pointer: fine) {
+        .photo-camera { display: none !important; }
+    }
+    .photo-previews { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 0.9rem; }
+    .photo-previews:empty { display: none; }
+    .photo-preview {
+        position: relative; border-radius: 10px; overflow: hidden;
+        background: var(--bg-elevated); aspect-ratio: 1;
+    }
+    .photo-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .photo-preview:only-child { grid-column: 1 / -1; aspect-ratio: auto; }
+    .photo-preview:only-child img { height: auto; max-height: 52vh; object-fit: contain; }
+    .photo-remove {
+        position: absolute; top: 0; right: 0; width: 44px; height: 44px;
+        display: grid; place-items: center; padding: 0;
+        background: none; border: 0; cursor: pointer; color: var(--ink);
+    }
+    .photo-remove span {
+        width: 28px; height: 28px; display: grid; place-items: center;
+        border-radius: 50%; background: #120e0b;
+    }
+    .photo-hint { color: var(--ink-dim); font-size: 0.8rem; margin: 0.7rem 0 0; }
+</style>
 <div class="form-page-narrow">
 <a href="/bar" class="back-link">
     {{ ui_icon("back", "btn-icon") }}
     <span>Bar</span>
 </a>
 
-<h1>Scan a Bottle</h1>
+<h1>Scan your bottles</h1>
 <p style="color: var(--ink-dim); font-size: 0.92rem; margin-bottom: 1.25rem;">
-    Snap a clear photo of the label to add a bottle cleanly.
+    One bottle or a whole shelf. Get close enough to read the labels.
 </p>
 
 <div class="card">
-    <form method="POST" enctype="multipart/form-data" id="scan-form">
-        <div class="form-group">
-            <label for="photo">Bottle photo</label>
-            <input type="file" id="photo" name="photo" accept="image/*" capture="environment">
+    <form method="POST" action="/scan" enctype="multipart/form-data" id="scan-form">
+        <div class="photo-pickers">
+            <input type="file" id="photo-camera" name="photo" accept="image/*" capture="environment" class="photo-input photo-camera">
+            <label for="photo-camera" class="btn btn-secondary photo-camera">
+                {{ ui_icon("camera", "btn-icon") }}
+                <span>Take a photo</span>
+            </label>
+            <input type="file" id="photo-files" name="photo" accept="image/*" multiple class="photo-input">
+            <label for="photo-files" class="btn btn-secondary">
+                {{ ui_icon("plus", "btn-icon") }}
+                <span>Choose photos</span>
+            </label>
         </div>
-        <button type="submit" class="btn" id="scan-btn" style="width: 100%;">
-            {{ ui_icon("camera", "btn-icon") }}
-            <span>Read label</span>
-        </button>
+        <div class="photo-previews" id="photo-previews"></div>
+        <button type="submit" class="btn" id="scan-btn" style="width: 100%;">Read labels</button>
+        <p class="photo-hint" id="photo-hint" aria-live="polite">Up to {{ max_photos }} photos at a time.</p>
     </form>
 </div>
+<a href="/add" class="btn btn-ghost" style="width: 100%;">Add a bottle by hand</a>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 {% include "components/photo_upload.html" %}
 <script>
-    bomuPhotoUpload("scan-form", "photo", "scan-btn", "Reading the label...");
+    bomuPhotoUpload({{ max_photos }});
 </script>
 {% endblock %}

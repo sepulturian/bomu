@@ -1,37 +1,76 @@
 <script>
-// Shrink a scan photo in the browser before it is uploaded.
+// The scan page's photo picker: collect up to N photos, preview them, then
+// shrink them in the browser before they are uploaded.
 //
 // Vercel refuses any request body over 4.5 MB before the app ever sees it,
-// and answers with a bare "FUNCTION_PAYLOAD_TOO_LARGE" page. A photo straight
-// off a modern phone camera is often bigger than that, so without this the
-// scanner failed for exactly the people it exists for.
+// and answers with a bare "FUNCTION_PAYLOAD_TOO_LARGE" page. One photo off a
+// modern phone camera is often bigger than that, and up to six go together,
+// so the whole batch has to fit, not each photo.
 //
 // The server shrinks every photo to 1568 px on its longest side anyway
-// (prepare_image() in app.py), so doing it here loses nothing and turns a
-// 4-8 MB upload into a few hundred KB.
+// (prepare_image() in app.py), so the first squeeze below loses nothing. The
+// tighter ones are only used when a big batch still doesn't fit.
 //
 // Drawing through an <img> applies the photo's EXIF rotation in every
 // current browser, so a portrait shot stays portrait.
-function bomuPhotoUpload(formId, inputId, buttonId, busyText) {
-    var MAX_DIM = 1568;                 // keep in step with prepare_image()
-    var QUALITY = 0.85;
-    var MAX_UPLOAD = 4 * 1024 * 1024;   // keep in step with MAX_CONTENT_LENGTH
+function bomuPhotoUpload(maxPhotos) {
+    var SQUEEZES = [[1568, 0.85], [1568, 0.7], [1280, 0.65], [1024, 0.6]];
+    var MAX_UPLOAD = 3.9 * 1024 * 1024;   // under MAX_CONTENT_LENGTH, with room for the form itself
 
-    var form = document.getElementById(formId);
-    var input = document.getElementById(inputId);
-    var btn = document.getElementById(buttonId);
-    if (!form || !input || !btn) return;
-    var idleHTML = btn.innerHTML;
+    var form = document.getElementById("scan-form");
+    var camera = document.getElementById("photo-camera");
+    var picker = document.getElementById("photo-files");
+    var previews = document.getElementById("photo-previews");
+    var hint = document.getElementById("photo-hint");
+    var btn = document.getElementById("scan-btn");
+    if (!form || !camera || !picker || !previews || !btn) return;
 
-    function setBusy(on) {
-        btn.disabled = on;
-        btn.style.opacity = on ? "0.7" : "";
-        if (on) { btn.textContent = busyText; } else { btn.innerHTML = idleHTML; }
+    // DataTransfer is the only way to put files into an <input>. Without it
+    // (Safari before 14.1) leave the plain form alone: it still submits.
+    try { new DataTransfer(); } catch (e) { return; }
+
+    var photos = [];        // [{ file, url }]
+    var busy = false;
+    var idleHint = hint.textContent;
+    // From here on every photo travels in `picker`, in the order shown.
+    camera.removeAttribute("name");
+
+    function render() {
+        previews.textContent = "";
+        photos.forEach(function (p, i) {
+            var box = document.createElement("div");
+            box.className = "photo-preview";
+            var img = document.createElement("img");
+            img.src = p.url;
+            img.alt = "Photo " + (i + 1);
+            var x = document.createElement("button");
+            x.type = "button";
+            x.className = "photo-remove";
+            x.setAttribute("aria-label", "Remove photo " + (i + 1));
+            x.innerHTML = '<span aria-hidden="true">&#10005;</span>';
+            x.addEventListener("click", function () {
+                if (busy) return;
+                URL.revokeObjectURL(p.url);
+                photos.splice(photos.indexOf(p), 1);
+                render();
+            });
+            box.appendChild(img);
+            box.appendChild(x);
+            previews.appendChild(box);
+        });
+        btn.disabled = busy || !photos.length;
+        btn.textContent = busy ? "Reading labels..." : "Read labels";
+        hint.textContent = busy ? "This can take up to a minute."
+            : photos.length ? photos.length + " of " + maxPhotos + " photos. Blurry? Remove it and take another."
+            : idleHint;
+    }
+
+    function clearError() {
+        document.querySelectorAll(".photo-error, .flash-sticky").forEach(function (el) { el.remove(); });
     }
 
     function showError(text) {
-        var old = form.querySelector(".photo-error");
-        if (old) old.remove();
+        clearError();
         var el = document.createElement("div");
         el.className = "flash photo-error";
         el.setAttribute("role", "alert");
@@ -39,73 +78,96 @@ function bomuPhotoUpload(formId, inputId, buttonId, busyText) {
         form.insertBefore(el, form.firstChild);
     }
 
-    function loadImage(file) {
+    function addFrom(input) {
+        if (busy) return;
+        var files = Array.prototype.slice.call(input.files || []);
+        input.value = "";   // so picking the same photo again still counts as a change
+        if (!files.length) return;
+        clearError();
+        var room = maxPhotos - photos.length;
+        if (files.length > room) {
+            showError("Up to " + maxPhotos + " photos at a time, so " +
+                      (files.length - room) + " got left out.");
+        }
+        files.slice(0, room).forEach(function (f) {
+            photos.push({ file: f, url: URL.createObjectURL(f) });
+        });
+        render();
+    }
+    camera.addEventListener("change", function () { addFrom(camera); });
+    picker.addEventListener("change", function () { addFrom(picker); });
+
+    function loadImage(url) {
         return new Promise(function (resolve, reject) {
-            var url = URL.createObjectURL(file);
             var img = new Image();
-            img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
-            img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("decode")); };
+            img.onload = function () { resolve(img); };
+            img.onerror = function () { reject(new Error("decode")); };
             img.src = url;
         });
     }
 
-    function shrink(file) {
-        return loadImage(file).then(function (img) {
-            var w = img.naturalWidth, h = img.naturalHeight;
-            if (!w || !h) throw new Error("empty image");
-            var scale = Math.min(1, MAX_DIM / Math.max(w, h));
-            var canvas = document.createElement("canvas");
-            canvas.width = Math.round(w * scale);
-            canvas.height = Math.round(h * scale);
-            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-            return new Promise(function (resolve, reject) {
-                canvas.toBlob(function (blob) {
-                    if (blob) { resolve(blob); } else { reject(new Error("encode")); }
-                }, "image/jpeg", QUALITY);
-            });
+    function encode(img, maxDim, quality) {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var scale = Math.min(1, maxDim / Math.max(w, h));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        return new Promise(function (resolve, reject) {
+            canvas.toBlob(function (blob) {
+                if (blob) { resolve(blob); } else { reject(new Error("encode")); }
+            }, "image/jpeg", quality);
         });
     }
 
-    function replaceFile(blob) {
-        // DataTransfer is the only way to put a new file in an <input>.
-        // Safari has it from 14.1; older browsers fall through to the catch.
-        var dt = new DataTransfer();
-        dt.items.add(new File([blob], "photo.jpg", { type: "image/jpeg" }));
-        input.files = dt.files;
+    // One photo at a time: six full-size camera shots decoded together can
+    // run a phone's browser out of memory.
+    function shrinkAll(level) {
+        var blobs = [], total = 0;
+        return photos.reduce(function (chain, p, i) {
+            return chain.then(function () {
+                return loadImage(p.url).then(function (img) {
+                    return encode(img, SQUEEZES[level][0], SQUEEZES[level][1]);
+                }).catch(function () {
+                    var err = new Error("unreadable");
+                    err.photo = i + 1;
+                    throw err;
+                });
+            }).then(function (blob) { blobs.push(blob); total += blob.size; });
+        }, Promise.resolve()).then(function () {
+            if (total <= MAX_UPLOAD) return blobs;
+            if (level + 1 < SQUEEZES.length) return shrinkAll(level + 1);
+            throw new Error("too big");
+        });
     }
 
     form.addEventListener("submit", function (e) {
-        var file = input.files && input.files[0];
-        if (!file) return;  // let the server say "No photo selected."
         e.preventDefault();
-        setBusy(true);
-
-        shrink(file).then(function (blob) {
-            // A small JPEG/PNG/WebP that is already lighter than the re-encode
-            // goes as is. Anything else (HEIC from Safari, say) is converted,
-            // because the server can't open it.
-            var serverReadable = /^image\/(jpeg|png|webp)$/.test(file.type);
-            var keepOriginal = serverReadable && file.size <= MAX_UPLOAD && file.size <= blob.size;
-            if (!keepOriginal) {
-                if (blob.size > MAX_UPLOAD) throw new Error("still too big");
-                replaceFile(blob);
-            }
+        if (busy || !photos.length) return;
+        busy = true;
+        clearError();
+        render();
+        shrinkAll(0).then(function (blobs) {
+            var dt = new DataTransfer();
+            blobs.forEach(function (b, i) {
+                dt.items.add(new File([b], "photo" + (i + 1) + ".jpg", { type: "image/jpeg" }));
+            });
+            picker.files = dt.files;
             form.submit();
-        }).catch(function () {
-            if (file.size <= MAX_UPLOAD) {
-                form.submit();  // couldn't shrink it, but it fits: let the server try
-                return;
-            }
-            setBusy(false);
-            showError("That photo is too big to send, and this browser couldn't shrink it. " +
-                      "Try taking the photo again, or use a screenshot of it.");
+        }).catch(function (err) {
+            busy = false;
+            render();
+            showError(err.photo
+                ? "This browser can't open photo " + err.photo + ". Remove it, or use a screenshot of it."
+                : "Those photos are too big to send together. Remove one and try again.");
         });
     });
 
-    // Coming back with the Back button can restore the page with the button
-    // still disabled. Reset it so a second scan works.
+    // Coming back with the Back button can restore the page mid-"Reading".
     window.addEventListener("pageshow", function (e) {
-        if (e.persisted) setBusy(false);
+        if (e.persisted) { busy = false; picker.value = ""; render(); }
     });
+
+    render();
 }
 </script>

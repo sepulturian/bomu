@@ -4,14 +4,11 @@ import base64
 import hashlib
 import json
 import random
-import tempfile
 import time
-import uuid
 from datetime import date
 from functools import wraps
 from io import BytesIO
 from flask import Flask, render_template, request, redirect, url_for, flash, session, send_from_directory
-from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 import anthropic
@@ -63,14 +60,8 @@ app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SECURE_COOKIES", "0") == "
 # Per-user and global daily photo-scan caps: friends' scans bill Aaron's API key.
 SCAN_DAILY_LIMIT = int(os.environ.get("SCAN_DAILY_LIMIT", "15"))
 SCAN_GLOBAL_DAILY_LIMIT = int(os.environ.get("SCAN_GLOBAL_DAILY_LIMIT", "60"))
-
-UPLOAD_FOLDER = (
-    os.path.join(tempfile.gettempdir(), "bomu_uploads")
-    if os.environ.get("VERCEL")
-    else os.path.join(os.path.dirname(__file__), "uploads")
-)
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+# Photos per scan. photo_upload.html squeezes the batch to fit under 4 MB total.
+SCAN_MAX_PHOTOS = 6
 
 init_db()
 
@@ -82,8 +73,8 @@ def _teardown_db(exc):
 
 @app.errorhandler(413)
 def _file_too_large(_err):
-    flash("That photo is too large (max 4 MB). Try a smaller photo.")
-    target = request.path if request.path in ("/scan", "/scan-bulk") else url_for("bar")
+    flash("That upload is too large (max 4 MB). Try fewer or smaller photos.", "sticky")
+    target = "/scan" if request.path in ("/scan", "/scan-bulk") else url_for("bar")
     return redirect(target)
 
 
@@ -978,10 +969,10 @@ def spotlight_add_url(spot):
 app.jinja_env.tests["auto_added"] = is_auto_added
 
 
-def prepare_image(image_path, max_dim=1568, max_bytes=4_500_000):
+def prepare_image(image, max_dim=1568, max_bytes=4_500_000):
     """Resize and re-encode an image so it fits under Claude's 5 MB vision limit.
-    Returns (base64_data, media_type)."""
-    img = Image.open(image_path)
+    `image` is a path or an open file. Returns (base64_data, media_type)."""
+    img = Image.open(image)
     # JPEG can't handle alpha channels or palette modes, so flatten those
     if img.mode in ("RGBA", "P", "LA"):
         img = img.convert("RGB")
@@ -1060,74 +1051,49 @@ def _parse_scan_json(text, opener, closer):
     return None
 
 
-def scan_bottle_image(image_path):
-    """Send a bottle image to Claude vision and get back bottle details."""
-    image_data, media_type = prepare_image(image_path)
+class ScanPhotoError(Exception):
+    """One of the uploaded files couldn't be opened as a picture."""
 
-    message = client.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=1000,
-        messages=[{
-            "role": "user",
-            "content": [
-                {
-                    "type": "image",
-                    "source": {"type": "base64", "media_type": media_type, "data": image_data}
-                },
-                {
-                    "type": "text",
-                    "text": f"""Look at this image of a bottle. Identify the bottle and return ONLY a JSON object with these fields:
+
+def scan_photos(photos):
+    """Read every bottle in one or more photos with a single Claude call.
+
+    One call for the whole batch, not one per photo, so Claude can see when
+    the same bottle turns up in two shots and list it once. Returns a list of
+    bottle dicts, empty when nothing could be read."""
+    content = []
+    for photo in photos:
+        try:
+            image_data, media_type = prepare_image(photo)
+        except Exception as exc:
+            raise ScanPhotoError(str(exc)) from exc
+        content.append({
+            "type": "image",
+            "source": {"type": "base64", "media_type": media_type, "data": image_data},
+        })
+    content.append({
+        "type": "text",
+        "text": f"""These photos show bottles from one home bar: sometimes a single bottle, sometimes a whole shelf. Identify as many bottles as you can across all the photos and return ONLY a JSON array of objects, each with:
 - "name": the full product name (e.g. "Hendrick's Gin")
 - "type": one of: gin, vodka, rum, tequila, mezcal, whiskey, bourbon, scotch, rye, irish, brandy, cognac, vermouth_sweet, vermouth_dry, vermouth, amaro, liqueur, other
 - "brand": the brand name (e.g. "Hendrick's")
+- "confidence": "high" if you can clearly read the label, "low" if you're guessing
+
+List each product once, even if it appears in more than one photo.
 
 {SCANNER_CLASSIFICATION_RULES}
 
-If you cannot identify the bottle, return: {{"name": "", "type": "", "brand": "", "error": "Could not identify this bottle"}}
+If you cannot identify any bottles, return: []
 
-Return ONLY the JSON, no other text."""
-                }
-            ]
-        }]
-    )
-
-    result = _parse_scan_json(_reply_text(message), "{", "}")
-    if not isinstance(result, dict) or (not result.get("error") and not str(result.get("name") or "").strip()):
-        result = {"name": "", "type": "", "brand": "",
-                  "error": "Couldn't read that label. Try a closer, sharper photo."}
-    return result
-
-
-def scan_shelf_image(image_path):
-    """Send a shelf/group image to Claude vision and identify multiple bottles."""
-    image_data, media_type = prepare_image(image_path)
+Return ONLY the JSON array, no other text.""",
+    })
 
     message = client.messages.create(
         model="claude-sonnet-4-6",
-        max_tokens=2000,
-        messages=[{
-            "role": "user",
-            "content": [
-                {
-                    "type": "image",
-                    "source": {"type": "base64", "media_type": media_type, "data": image_data}
-                },
-                {
-                    "type": "text",
-                    "text": f"""Look at this image showing multiple bottles. Identify as many bottles as you can and return ONLY a JSON array of objects, each with:
-- "name": the full product name
-- "type": one of: gin, vodka, rum, tequila, mezcal, whiskey, bourbon, scotch, rye, irish, brandy, cognac, vermouth_sweet, vermouth_dry, vermouth, amaro, liqueur, other
-- "brand": the brand name
-- "confidence": "high" if you can clearly read the label, "low" if you're guessing
-
-{SCANNER_CLASSIFICATION_RULES}
-
-If you cannot identify any bottles, return: [{{"name": "", "type": "", "brand": "", "confidence": "low", "error": "Could not identify bottles"}}]
-
-Return ONLY the JSON array, no other text."""
-                }
-            ]
-        }]
+        max_tokens=8000,
+        # The SDK retries twice, and Vercel stops the function at 5 minutes.
+        timeout=90,
+        messages=[{"role": "user", "content": content}],
     )
 
     result = _parse_scan_json(_reply_text(message), "[", "]")
@@ -1135,13 +1101,31 @@ Return ONLY the JSON array, no other text."""
         result = [result]
     if not isinstance(result, list):
         return []
-    # The "nothing found" answer comes back as a one-item list carrying an
-    # "error" key and a blank name. Drop that, and any other unnamed entry, so
-    # the review page never shows "Found 1 bottle" above an empty card.
+    # Drop anything unnamed or carrying an "error" key, so the review page
+    # never shows "Found 1 bottle" above an empty card.
     return [
         b for b in result
         if isinstance(b, dict) and not b.get("error") and str(b.get("name") or "").strip()
     ]
+
+
+def scan_failure_message(exc):
+    """What to tell the user when a scan raised, including whether trying
+    again can help. The code in brackets is there because Vercel's free plan
+    keeps logs for only an hour: a screenshot is enough to diagnose it later."""
+    if isinstance(exc, ScanPhotoError):
+        return "One of those photos wouldn't open. Remove it, or try a different one."
+    status = getattr(exc, "status_code", None)
+    credit = "credit balance" in str(exc).lower()
+    code = "credit" if credit else (status or type(exc).__name__)
+    if credit or status in (401, 402, 403, 404):
+        return ("The scanner is down on our side, so trying again won't help. "
+                f"Add bottles by hand for now, and tell Aaron. (Scanner error: {code})")
+    if status == 429 or (status or 0) >= 500 or isinstance(exc, anthropic.APIConnectionError):
+        return ("The scanner is too busy right now. Your photos were fine: "
+                f"try again in a few minutes. (Scanner error: {code})")
+    return ("The scanner couldn't handle those photos. Try different ones, "
+            f"or add bottles by hand. (Scanner error: {code})")
 
 
 @app.route("/sw.js")
@@ -1287,115 +1271,67 @@ def add():
     return render_template("add_bottle.html")
 
 
-def _save_upload(photo):
-    """Save an uploaded photo under a unique name so two users uploading
-    'image.jpg' at the same moment can't clobber each other's file."""
-    filename = f"{uuid.uuid4().hex}-{secure_filename(photo.filename)}"
-    filepath = os.path.join(app.config["UPLOAD_FOLDER"], filename)
-    photo.save(filepath)
-    return filepath
-
-
-def _scan_allowed():
-    """Enforce per-user and global daily scan caps. Returns None if allowed,
-    or a friendly message if either limit is reached."""
-    if scans_today_global() >= SCAN_GLOBAL_DAILY_LIMIT:
-        return ("Our bottle scanner has hit today's shared limit -- "
-                "add bottles manually for now, or try scanning again tomorrow.")
-    used = scans_today(uid())
-    if used >= SCAN_DAILY_LIMIT:
-        return (f"You've used all {SCAN_DAILY_LIMIT} scans for today -- "
-                "the robot bartender needs a nap. Try again tomorrow, "
-                "or add bottles manually.")
+def _scan_allowed(photo_count=1):
+    """Enforce per-user and global daily scan caps. Each photo counts as one
+    scan, because each one is billed. Returns None if allowed, or a friendly
+    message if either limit is in the way."""
+    by_hand = "Add bottles by hand for now, or scan again tomorrow."
+    shared_left = SCAN_GLOBAL_DAILY_LIMIT - scans_today_global()
+    if shared_left <= 0:
+        return f"Our bottle scanner has hit today's shared limit. {by_hand}"
+    own_left = SCAN_DAILY_LIMIT - scans_today(uid())
+    if own_left <= 0:
+        return f"You've used all {SCAN_DAILY_LIMIT} scans for today. {by_hand}"
+    left = min(shared_left, own_left)
+    if photo_count > left:
+        return (f"Only {left} photo{'s' if left != 1 else ''} left to scan today. "
+                "Pick fewer, or add bottles by hand.")
     return None
 
 
+# /scan-bulk was a separate shelf page until 2026-12-30. It stays as an alias
+# for old links and open tabs.
 @app.route("/scan", methods=["GET", "POST"])
-@login_required
-def scan():
-    if request.method == "POST":
-        if "photo" not in request.files:
-            flash("No photo selected.")
-            return redirect(url_for("scan"))
-        photo = request.files["photo"]
-        if photo.filename == "":
-            flash("No photo selected.")
-            return redirect(url_for("scan"))
-
-        capped = _scan_allowed()
-        if capped:
-            flash(capped)
-            return redirect(url_for("scan"))
-
-        filepath = _save_upload(photo)
-        try:
-            result = scan_bottle_image(filepath)
-        except Exception:
-            # The photo couldn't be opened, or the API call itself failed, so
-            # (as far as we can tell) nothing was billed and nothing is counted.
-            # Full details go to the server log; the user gets a clean message
-            # (raw exception text can contain internal details like API errors).
-            app.logger.exception("Bottle scan failed")
-            flash("Couldn't scan that photo. Give it another try in a minute.")
-            return redirect(url_for("scan"))
-        finally:
-            if os.path.exists(filepath):
-                os.remove(filepath)
-
-        # Claude answered, so the call was billed whether or not it could read
-        # the label, and it counts toward both daily caps. Counting only
-        # successful scans let a stream of unreadable photos run up the API
-        # bill without ever reaching SCAN_GLOBAL_DAILY_LIMIT.
-        log_scan(uid())
-
-        if result.get("error"):
-            flash(result["error"])
-            return redirect(url_for("scan"))
-
-        return render_template("confirm_bottle.html", bottle=result)
-
-    return render_template("scan.html")
-
-
 @app.route("/scan-bulk", methods=["GET", "POST"])
 @login_required
-def scan_bulk():
-    if request.method == "POST":
-        if "photo" not in request.files:
-            flash("No photo selected.")
-            return redirect(url_for("scan_bulk"))
-        photo = request.files["photo"]
-        if photo.filename == "":
-            flash("No photo selected.")
-            return redirect(url_for("scan_bulk"))
+def scan():
+    if request.method != "POST":
+        return render_template("scan.html", max_photos=SCAN_MAX_PHOTOS)
 
-        capped = _scan_allowed()
-        if capped:
-            flash(capped)
-            return redirect(url_for("scan_bulk"))
+    def back(message):
+        # "sticky" keeps the message up; ordinary flashes fade after 4 seconds.
+        flash(message, "sticky")
+        return redirect("/scan")
 
-        filepath = _save_upload(photo)
-        try:
-            results = scan_shelf_image(filepath)
-        except Exception:
-            # Not billed as far as we can tell, so not counted (see scan()).
-            app.logger.exception("Shelf scan failed")
-            flash("Couldn't scan that photo. Give it another try in a minute.")
-            return redirect(url_for("scan_bulk"))
-        finally:
-            if os.path.exists(filepath):
-                os.remove(filepath)
+    photos = [p for p in request.files.getlist("photo") if p.filename]
+    if not photos:
+        return back("No photo selected.")
+    if len(photos) > SCAN_MAX_PHOTOS:
+        return back(f"That's more than {SCAN_MAX_PHOTOS} photos. Send them in smaller batches.")
+    capped = _scan_allowed(len(photos))
+    if capped:
+        return back(capped)
 
-        # Answered = billed = counted, even when no bottle was found (see scan()).
+    try:
+        bottles = scan_photos(photos)
+    except Exception as exc:
+        # A photo couldn't be opened, or the API call itself failed, so (as far
+        # as we can tell) nothing was billed and nothing is counted. Full
+        # details go to the server log; the user gets a clean message (raw
+        # exception text can contain internal details).
+        app.logger.exception("Bottle scan failed")
+        return back(scan_failure_message(exc))
+
+    # Claude answered, so the call was billed whether or not it could read a
+    # label, and every photo counts toward both daily caps. Counting only
+    # successful scans let a stream of unreadable photos run up the API bill
+    # without ever reaching SCAN_GLOBAL_DAILY_LIMIT.
+    for _ in photos:
         log_scan(uid())
 
-        if not results:
-            flash("Could not identify any bottles in the photo.")
-            return redirect(url_for("scan_bulk"))
-
-        return render_template("confirm_bulk.html", bottles=results)
-
-    return render_template("scan_bulk.html")
+    if not bottles:
+        return back("Couldn't read any labels in there. Try a closer, sharper photo.")
+    return render_template("confirm_bulk.html", bottles=bottles)
 
 
 @app.route("/confirm-bulk", methods=["POST"])

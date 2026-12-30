@@ -1152,10 +1152,10 @@
     {% endif %}
 
     <main class="container">
-        {% with messages = get_flashed_messages() %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                {% for message in messages %}
-                    <div class="flash">{{ message }}</div>
+                {% for category, message in messages %}
+                    <div class="flash{% if category == 'sticky' %} flash-sticky{% endif %}"{% if category == 'sticky' %} role="alert"{% endif %}>{{ message }}</div>
                 {% endfor %}
             {% endif %}
         {% endwith %}
@@ -1190,7 +1190,7 @@
     {% endif %}
 
     <script>
-        document.querySelectorAll(".flash").forEach(function (el) {
+        document.querySelectorAll(".flash:not(.flash-sticky)").forEach(function (el) {
             setTimeout(function () {
                 el.style.transition = "opacity 0.35s";
                 el.style.opacity = "0";

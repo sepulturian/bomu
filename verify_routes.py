@@ -130,7 +130,7 @@ def check_mixers_save(c, app_module, database, uid, failures):
 
 
 def check_scanner(c, app_module, database, uid, failures):
-    """POST /scan and /scan-bulk with a fake Claude client: no API calls, no cost.
+    """POST /scan (and its /scan-bulk alias) with a fake Claude client: no API calls, no cost.
 
     Pins down three things added on 2026-11-21:
     - every scan Claude answers counts toward the daily caps, identified or
@@ -153,8 +153,10 @@ def check_scanner(c, app_module, database, uid, failures):
 
     class FakeMessages:
         reply = None
+        calls = 0
 
         def create(self, **_kwargs):
+            self.calls += 1
             if isinstance(self.reply, Exception):
                 raise self.reply
             return SimpleNamespace(content=[SimpleNamespace(type="text", text=self.reply)])
@@ -170,34 +172,46 @@ def check_scanner(c, app_module, database, uid, failures):
                 failures.append((f"GET {path}", "photo shrink script missing"))
                 print(f"  FAIL  GET {path} has no bomuPhotoUpload()")
 
+        def api_error(status, text="simulated"):
+            exc = RuntimeError(text)
+            exc.status_code = status
+            return exc
+
+        one = '[{"name": "Verify Scan Gin", "type": "gin", "brand": "Verify", "confidence": "high"}]'
         cases = [
-            # (label, path, reply, expected status, counted?, text expected on the final page)
-            ("bottle identified", "/scan",
-             '{"name": "Verify Scan Gin", "type": "gin", "brand": "Verify"}', 200, True, "Verify Scan Gin"),
-            ("bottle not identified", "/scan",
-             '{"name": "", "type": "", "brand": "", "error": "Could not identify this bottle"}',
-             302, True, "Could not identify this bottle"),
-            ("reply not JSON", "/scan", "Sorry, I can't read that.", 302, True, "read that label"),
-            ("API error", "/scan", RuntimeError("simulated API outage"), 302, False, "another try"),
-            ("shelf, nothing found", "/scan-bulk",
-             '[{"name": "", "type": "", "brand": "", "confidence": "low", "error": "Could not identify bottles"}]',
-             302, True, "Could not identify any bottles"),
-            ("shelf, blank entry dropped", "/scan-bulk",
+            # (label, path, photos, reply, expected status, scans counted, text expected on the final page)
+            ("one bottle", "/scan", 1, one, 200, 1, "Verify Scan Gin"),
+            ("three photos, one call", "/scan", 3, one, 200, 3, "Found 1 bottle."),
+            ("old shelf address", "/scan-bulk", 1, one, 200, 1, "Verify Scan Gin"),
+            ("nothing found", "/scan", 1, "[]", 302, 1, "read any labels"),
+            ("reply not JSON", "/scan", 1, "Sorry, I can't read that.", 302, 1, "read any labels"),
+            ("blank entry dropped", "/scan", 1,
              '[{"name": "Campari", "type": "liqueur", "brand": "Campari", "confidence": "high"},'
-             ' {"name": "", "type": "", "brand": ""}]', 200, True, "Found 1 bottle."),
+             ' {"name": "", "type": "", "brand": ""}]', 200, 1, "Found 1 bottle."),
+            ("no photo", "/scan", 0, one, 302, 0, "No photo selected"),
+            ("seven photos", "/scan", 7, one, 302, 0, "more than 6 photos"),
+            ("bad API key", "/scan", 1, api_error(401), 302, 0, "Scanner error: 401"),
+            ("out of credit", "/scan", 1,
+             api_error(400, "Your credit balance is too low"), 302, 0, "Scanner error: credit"),
+            ("API overloaded", "/scan", 1, api_error(529), 302, 0, "try again in a few minutes"),
+            ("unknown crash", "/scan", 1, RuntimeError("boom"), 302, 0, "Scanner error: RuntimeError"),
         ]
-        for label, path, reply, want_status, counted, want_text in cases:
+        for label, path, n_photos, reply, want_status, counted, want_text in cases:
             fake.reply = reply
+            fake.calls = 0
             before = database.scans_today(uid)
-            r = c.post(path, data={"photo": photo()}, content_type="multipart/form-data")
+            r = c.post(path, data={"photo": [photo() for _ in range(n_photos)]},
+                       content_type="multipart/form-data")
             delta = database.scans_today(uid) - before
             final = r if r.status_code == 200 else c.get(r.headers.get("Location", path))
             text = final.get_data(as_text=True)
             problems = []
             if r.status_code != want_status:
                 problems.append(f"status {r.status_code}, expected {want_status}")
-            if delta != (1 if counted else 0):
-                problems.append(f"scan count moved by {delta}, expected {1 if counted else 0}")
+            if delta != counted:
+                problems.append(f"scan count moved by {delta}, expected {counted}")
+            if counted and fake.calls != 1:
+                problems.append(f"{fake.calls} Claude calls, expected 1")
             if want_text not in text:
                 problems.append(f"{want_text!r} not shown")
             if "Traceback (most recent call last)" in text:
@@ -207,6 +221,29 @@ def check_scanner(c, app_module, database, uid, failures):
                 print(f"  FAIL  POST {path} ({label}): {'; '.join(problems)}")
             else:
                 print(f"  ok    POST {path} ({label})  counted={counted}")
+
+        # A file that isn't a picture gets its own message, and is free.
+        before = database.scans_today(uid)
+        r = c.post("/scan", data={"photo": (BytesIO(b"not a picture"), "x.jpg")},
+                   content_type="multipart/form-data", follow_redirects=True)
+        if "open. Remove it" not in r.get_data(as_text=True) or database.scans_today(uid) != before:
+            failures.append(("POST /scan (not a picture)", "wrong message, or counted"))
+            print("  FAIL  POST /scan (not a picture)")
+        else:
+            print("  ok    POST /scan (not a picture)  counted=0")
+
+        # More photos than scans left today: refused before Claude is called.
+        real_limit = app_module.SCAN_DAILY_LIMIT
+        app_module.SCAN_DAILY_LIMIT = before + 2
+        fake.calls = 0
+        r = c.post("/scan", data={"photo": [photo() for _ in range(3)]},
+                   content_type="multipart/form-data", follow_redirects=True)
+        app_module.SCAN_DAILY_LIMIT = real_limit
+        if "Only 2 photos left" not in r.get_data(as_text=True) or fake.calls:
+            failures.append(("POST /scan (over daily cap)", "not refused cleanly"))
+            print("  FAIL  POST /scan with more photos than scans left")
+        else:
+            print("  ok    POST /scan with more photos than scans left -> refused, no call")
 
         # Over the 4 MB cap: this app's redirect + message, not a 413 page.
         fake.reply = RuntimeError("must not be called")

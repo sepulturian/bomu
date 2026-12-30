@@ -445,7 +445,7 @@
         margin-bottom: 0.25rem;
     }
 
-    /* Featured Camera Scan Hero + Secondary Single-Bottle Link */
+    /* Featured Camera Scan Hero */
     .scan-hero-card {
         display: flex;
         align-items: center;
@@ -488,27 +488,6 @@
         font-size: 0.75rem;
         color: var(--ink-dim);
         margin-top: 0.12rem;
-    }
-
-    .scan-sub-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.38rem;
-        min-height: 36px;
-        font-size: 0.78rem;
-        font-weight: 500;
-        color: var(--ink-dim);
-        margin-bottom: 0.45rem;
-        transition: color var(--dur-snap) var(--ease-snap);
-    }
-
-    .scan-sub-link:hover { color: var(--zest); }
-
-    .scan-sub-link svg {
-        width: 14px;
-        height: 14px;
-        color: var(--ink-dim);
-        flex-shrink: 0;
     }
 
     .sheet-divider {
@@ -790,17 +769,13 @@
                         <div class="onboard-kicker">Step 01 of 02</div>
                     {% endif %}
                     <h1>What&rsquo;s on your shelf?</h1>
-                    <a href="/scan-bulk" class="scan-hero-card">
+                    <a href="/scan" class="scan-hero-card" style="margin-bottom: 0.65rem;">
                         <span class="scan-badge">{{ ui_icon("shelf") }}</span>
                         <div style="min-width: 0; flex: 1;">
-                            <div class="scan-hero-title">Scan your shelf</div>
-                            <div class="scan-hero-sub">Snap a photo to log multiple bottles</div>
+                            <div class="scan-hero-title">Scan your bottles</div>
+                            <div class="scan-hero-sub">One bottle or a whole shelf, up to 6 photos</div>
                         </div>
                         {{ ui_icon("chevron", "row-chevron") }}
-                    </a>
-                    <a href="/scan" class="scan-sub-link">
-                        {{ ui_icon("camera") }}
-                        <span>Scan a single bottle instead &rarr;</span>
                     </a>
                     <div class="sheet-divider">tap what you have</div>
                     <div class="tile-grid" id="onboard-bottle-grid">
@@ -812,7 +787,7 @@
                         {% endfor %}
                     </div>
                     {% if stocked_count == 0 %}
-                        <p class="onboard-hint" id="step1-hint">Pick at least one spirit, or scan your shelf above.</p>
+                        <p class="onboard-hint" id="step1-hint">Pick at least one spirit, or scan your bottles above.</p>
                         <button type="button" class="btn" id="onboard-next" style="width: 100%;" disabled>
                             Next: kitchen basics <span class="arrow" aria-hidden="true">&rarr;</span>
                         </button>
@@ -1175,7 +1150,7 @@
                 nextBtn.disabled = state.bottleCount === 0;
                 if (step1Hint) {
                     step1Hint.textContent = state.bottleCount === 0
-                        ? "Pick at least one spirit, or scan your shelf above."
+                        ? "Pick at least one spirit, or scan your bottles above."
                         : state.bottleCount + " bottle" + (state.bottleCount === 1 ? "" : "s") + " selected.";
                 }
             }
