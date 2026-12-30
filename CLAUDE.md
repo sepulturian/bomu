@@ -482,6 +482,11 @@ and status pills stay rounded.
     satisfies the Prosecco/Champagne/wine checklist rows (affects no one today);
     login and signup rate limits live in process memory, so they're per Vercel
     instance.
+26. **Next Antigravity session: generate 17 recipe photos.** The mezcal and gin
+    drinks from `import_mezcal_gin_2026_12.py` show other drinks' photos as
+    stand-ins. File names, what each should show and the house style are in
+    [`docs/photo-standins.md`](docs/photo-standins.md). Saving
+    `static/recipes/<slug>.webp` is enough; no database change.
 
 ---
 

@@ -29,7 +29,9 @@ SUGGESTIONS = {
     "crème de cacao": ["Tempus Fugit", "Marie Brizard"],
     "creme de menthe": ["Tempus Fugit", "Branca Menta"],
     "crème de menthe": ["Tempus Fugit", "Branca Menta"],
+    "yellow chartreuse": ["Yellow Chartreuse", "Strega (substitute)"],
     "chartreuse": ["Green Chartreuse (Last Word, etc.)"],
+    "elderflower": ["St-Germain", "Giffard Fleur de Sureau"],
     "benedictine": ["Bénédictine D.O.M."],
     "bénédictine": ["Bénédictine D.O.M."],
     "drambuie": ["Drambuie"],
@@ -94,6 +96,7 @@ SUGGESTIONS = {
     # --- Pantry / DIY ---
     "honey syrup": ["DIY: 1:1 honey + warm water, stir to dissolve"],
     "ginger syrup": ["DIY: simmer 1 cup sliced ginger + 1 cup sugar + 1 cup water, strain"],
+    "pineapple syrup": ["DIY: chopped pineapple + equal weight sugar overnight, strain"],
     "simple syrup": ["DIY: 1:1 sugar + water, dissolved"],
     "honey": ["any liquid honey"],
     "egg whites": ["fresh egg whites", "pasteurized whites in a carton (safer)"],

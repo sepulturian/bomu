@@ -1405,4 +1405,120 @@ ABOUT = {
            "rum, and overproof 151 float, one glass holds nearly four standard drinks.",
 },
 
+# ============================ Mezcal and gin, 2026-12-30 =====================
+
+"Mezcal Margarita": {
+    "about": "Julio Bermejo dropped the triple sec from the Margarita at Tommy's in San "
+             "Francisco and let agave syrup do the sweetening. Pour mezcal into that same "
+             "build and nothing gets in the way of the smoke.",
+    "tip": "Too smoky? Swap half the mezcal for blanco tequila before you give up on it.",
+},
+"Mezcal Paloma": {
+    "about": "A Paloma is usually tequila and grapefruit soda. This one uses mezcal and real "
+             "grapefruit juice, which makes it drier and more bitter, with smoke where the "
+             "sugar used to be.",
+    "tip": "Taste before you add the soda. Grapefruits vary wildly, and the agave is only "
+           "there to rescue a sour one.",
+},
+"Mezcal Mule": {
+    "about": "Vodka goes missing in a mule. Mezcal does not. The ginger and the smoke both "
+             "burn a little, and the lime keeps the pair of them in line.",
+    "tip": "Use a ginger beer with real heat. A sweet one plus the syrup turns this into pop.",
+},
+"Medicina Latina": {
+    "about": "Think of a Penicillin that moved to Mexico: tequila for the blended Scotch, lime "
+             "for the lemon, and a float of mezcal where the smoky Islay malt used to be. Who "
+             "made it first is contested. Some credit Marcos Tello in Los Angeles, others "
+             "Sasha Petraske's Milk & Honey in New York.",
+    "tip": "Leave the mezcal floating and don't stir. You want to smell the smoke before you "
+           "taste the ginger.",
+},
+"Maximilian Affair": {
+    "about": "Boston bartender Misty Kalkofen came up with this around 2008. Elderflower and "
+             "mezcal sound like a bad blind date, but the sweet vermouth introduces them and "
+             "the lemon keeps things civil.",
+    "tip": "The original uses Punt e Mes, a more bitter sweet vermouth. With a regular one, "
+           "raise the lemon juice to 1/2 oz so it doesn't go sticky.",
+},
+"Single Village Fix": {
+    "about": "A 'fix' is an old name for a sour with fruit in it. This one dates from 2008 in "
+             "San Francisco, where pineapple syrup made for Pisco Punch met a bottle of "
+             "single-village mezcal. Three ingredients, and it tastes like far more.",
+    "tip": "To make the syrup, toss chopped pineapple in the same weight of sugar, leave it in "
+           "the fridge overnight, then strain off the liquid.",
+},
+"Naked and Famous": {
+    "about": "Joaquín Simó built this at Death & Co in New York in 2011 and called it the love "
+             "child of a Last Word and a Paper Plane. Equal parts smoke, bitter orange, herbs, "
+             "and lime, and somehow nobody is shouting.",
+    "tip": "Pick a properly smoky mezcal. Simó wanted a loud one, because a polite one "
+           "disappears behind two liqueurs.",
+},
+"Division Bell": {
+    "about": "Phil Ward, who pushed mezcal on New York before New York knew it wanted any, "
+             "took the Last Word and swapped gin for mezcal and Chartreuse for Aperol. It is "
+             "lighter and more bitter than the drink it came from.",
+    "tip": "Measure the maraschino carefully. A heavy pour takes over the whole glass.",
+},
+"Mezcal Last Word": {
+    "about": "The Last Word with mezcal in place of gin. Several bars landed on the same swap, "
+             "so it also goes by Closing Argument and Last of the Oaxacans. Green Chartreuse "
+             "usually wins every fight it picks. Here it gets one back.",
+    "tip": "All four pours have to be equal, so use a jigger. This is not one to eyeball.",
+},
+"Gin Rickey": {
+    "about": "Colonel Joe Rickey, a lobbyist in 1880s Washington, took his with bourbon, lime, "
+             "and soda and no sugar at all. Gin replaced the bourbon about a decade later and "
+             "got all the fame.",
+    "tip": "Resist the sugar. If it tastes too sharp, add more soda instead.",
+},
+"Gin Fizz": {
+    "about": "Shorter than a Tom Collins, served without ice, and meant to be gone in a few "
+             "minutes while the bubbles are still angry. It is a morning drink with a long "
+             "record of being ordered at all other hours.",
+    "tip": "Chill the glass and the soda first. With no ice in the glass, a warm one is flat "
+           "and sad by the third sip.",
+},
+"Gin & It": {
+    "about": "'It' is short for Italian, as in sweet Italian vermouth. In the 1880s and 1890s "
+             "this was called a Sweet Martini, and it tastes like the missing link between a "
+             "Martini and a Negroni.",
+    "tip": "Vermouth is wine, and it goes off. Keep the bottle in the fridge once it's open or "
+           "this drink will tell on you.",
+},
+"Dry Martini": {
+    "about": "Gin, a little dry vermouth, and nowhere to hide. Its origins are endlessly "
+             "argued over, but by 1907 a San Francisco bartender named William Boothby had "
+             "printed a recipe you would recognise today.",
+    "tip": "Colder is better, so stir longer than feels necessary. A bit of melted ice is part "
+           "of the recipe.",
+},
+"Bronx": {
+    "about": "Usually credited to Johnnie Solon, a Waldorf-Astoria bartender in the early 1900s "
+             "who reportedly never drank. It is a Martini with both vermouths and a splash of "
+             "orange juice, and he is said to have named it after a trip to the zoo.",
+    "tip": "Squeeze the orange yourself. Carton juice makes this taste like a hotel breakfast.",
+},
+"Jasmine": {
+    "about": "Paul Harrington was an architecture student tending bar in California when he "
+             "took a Pegu Club, swapped the lime for lemon, and added Campari. People swear it "
+             "tastes like grapefruit. There is no grapefruit in it.",
+    "tip": "Keep the Campari and Cointreau at 1/4 oz each. Double them and the grapefruit "
+           "trick stops working.",
+},
+"Enzoni": {
+    "about": "Vincenzo Errico made this at Match Bar in London in 2001, splitting the "
+             "difference between a Negroni and a gin sour with a handful of crushed grapes. "
+             "It is the drink to hand someone who says they hate Campari.",
+    "tip": "Errico's own version is heavier on gin: 2 oz gin with 1/2 oz each of Campari, "
+           "lemon juice, and syrup. Try it if equal parts is too bitter.",
+},
+"Gin Basil Smash": {
+    "about": "Jörg Meyer put this on at Le Lion in Hamburg in the late 2000s and first called "
+             "it Gin Pesto. The better name stuck, and so did the drink. It comes out bright "
+             "green and smells like a garden.",
+    "tip": "Meyer's own advice is that too much basil beats too little. Use fresh leaves only, "
+           "because dried basil makes this soup.",
+},
+
 }

@@ -744,7 +744,7 @@ def _classify_liquid_tone(recipe_data):
         return "orange"
 
     # Herbal green
-    if any(k in req_names for k in ("green chartreuse", "midori", "cucumber")):
+    if any(k in req_names for k in ("green chartreuse", "midori", "cucumber", "basil")):
         return "citrus"
 
     # Honey / golden (lemon, honey, sparkling, ginger, elderflower)
