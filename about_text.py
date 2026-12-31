@@ -1520,5 +1520,67 @@ ABOUT = {
     "tip": "Meyer's own advice is that too much basil beats too little. Use fresh leaves only, "
            "because dried basil makes this soup.",
 },
+"Vodka Collins": {
+    "about": "The first book to print this was Ted Saucier's Bottoms Up in 1962, which credits "
+             "Ted Majeski of United Press International, a man better known for picking news "
+             "photos. It is a Tom Collins without the juniper, so the lemon does the talking.",
+    "tip": "Squeeze the lemon yourself. With vodka there is no gin to hide bottled juice behind.",
+},
+"French 76": {
+    "about": "One louder than a French 75, or at least one higher. Vodka takes the gin's place, "
+             "which leaves lemon and Champagne with nobody to argue with.",
+    "tip": "Shake everything except the Champagne. Prosecco does the job too, but you'll want a "
+           "little less syrup.",
+},
+"Caipiroska": {
+    "about": "A Caipirinha with vodka where the cachaça goes, also sold as a Caipirovska or a "
+             "Caipivodka. You lose the grassy funk and get a straight hit of lime.",
+    "tip": "Press the lime wedges, don't pulverise them. The oil in the skin is what you want, "
+           "and the white pith is what turns it bitter.",
+},
+"Vodka Basil Smash": {
+    "about": "The Gin Basil Smash with the gin taken out. Without juniper in the way, this is "
+             "basil and lemon at full volume, and it still comes out green.",
+    "tip": "Strain it twice, or through a tea strainer. Otherwise you'll be picking basil out of "
+           "your teeth all night.",
+},
+"Vodka Mojito": {
+    "about": "Rum brings its own sweetness to a Mojito. Vodka brings nothing, so this version "
+             "is drier and the mint gets the whole stage.",
+    "tip": "Churning crushed ice against the mint bruises it enough. Skip the muddler and you "
+           "won't end up with shredded leaves in your straw.",
+},
+"Japanese Highball": {
+    "about": "Suntory pushed the highball in Japan in the 1950s as a way to get people drinking "
+             "whisky, and it worked. Two ingredients means there is nowhere to hide, so the care "
+             "goes into the ice and the bubbles.",
+    "tip": "Put the soda in the coldest part of your fridge an hour ahead. Warm soda goes flat "
+           "the moment it lands on ice.",
+},
+"Cablegram": {
+    "about": "William Boothby printed this in 1908 as a bourbon and ginger ale highball with "
+             "'a little sour added', which is still the best description of it. Think of a "
+             "Whiskey Sour that went long.",
+    "tip": "Taste your ginger ale first. If it's a sweet one, cut the syrup in half.",
+},
+"Presbyterian": {
+    "about": "Nobody can prove where the name came from. One story says teetotal Presbyterians "
+             "carried ginger ale and soda at parties to blend in, and somebody later fixed the "
+             "drink by adding whisky. The soda is there to stop the ginger ale running the show.",
+    "tip": "Swap in ginger beer if you're pouring a smoky Scotch. Ginger ale is too polite for it.",
+},
+"Whiskey Rickey": {
+    "about": "This is the original Rickey, from Shoomaker's bar in Washington in the 1880s. Gin "
+             "got famous for it later, which reportedly annoyed Colonel Joe Rickey a great deal. "
+             "His own handwritten recipe ends by telling you not to drink too many.",
+    "tip": "Leave the sugar out. Dry is the point, and it's why this works in a heatwave.",
+},
+"Blinker": {
+    "about": "Patrick Gavin Duffy printed this in 1934. The cocktail writer David Embury later "
+             "shrugged that it was 'not particularly good but not too bad'. He was probably "
+             "using bad grenadine.",
+    "tip": "Check the grenadine label for pomegranate. The neon red kind turns this into cough "
+           "syrup.",
+},
 
 }
