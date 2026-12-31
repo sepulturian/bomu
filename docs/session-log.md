@@ -1679,3 +1679,15 @@ Reviewed the `cocktail_specimen` list icons after Aaron flagged identical red hi
 **Gotchas hit:** `base.html` styles `input[type="file"]` at full width, which beat a plain class and laid one invisible input over the other button; only a real browser click caught it. Ordinary flashes fade after 4 s, so Aaron's screenshot of the failure showed nothing. A key changed in `.env` alone does nothing for the live site.
 
 **Open / next:** Antigravity: #26, the 17 photos. Not yet tried on live: several photos in one scan. Aaron: #17 Neon password. Then #23 (last-seen) and sign-in links for friends.
+
+### 2026-12-30 (second session) — 10 vodka and whiskey recipes (Claude)
+
+**Catalog 188 -> 198** (`import_vodka_whiskey_2026_12.py`, run on `bomu.db` and Neon). Vodka: Vodka Collins, French 76, Caipiroska, Vodka Basil Smash, Vodka Mojito. Whiskey: Japanese Highball, Cablegram, Presbyterian, Whiskey Rickey, Blinker. Aaron asked for fresh or fizzy vodka drinks and Japanese, Scotch, bourbon or rye ones, existing ingredients only: one bottle each, no new Mixers rows. Copy in `about_text.py`; source URLs and changed measures are in the script. Aaron went from 44 to 48 makeable on live.
+
+**Photos:** all 10 use stand-ins and were added to `docs/photo-standins.md` (17 -> 27).
+
+**Verified:** `verify_routes.py` 0 failures, `check_specs.py` 0 flags across 198, `sweep_namematch.py` 0 BROKEN, 198 on live `/explore` after the deploy.
+
+**Gotchas hit:** Mizuwari (whisky and water) was on the first list and `verify_routes.py` failed on it: with no mixer to tick, one whisky bottle makes a user 1-ready and hides Quick Kitchen Check, which would have hit Shehan. Cablegram replaced it. The old note that Claude can't commit or push was out of date; see Gotchas.
+
+**Open / next:** Antigravity: #26, the 27 photos. Not yet tried on live: several photos in one scan. Aaron: #17 Neon password. Then #23 (last-seen) and sign-in links for friends.

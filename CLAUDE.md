@@ -30,7 +30,7 @@ other's chats, so anything not written down is lost.
 
 ## Where things stand
 
-Live and healthy: 188 recipes, 52 ingredients, 6 users, 44 bottles. Open
+Live and healthy: 198 recipes, 52 ingredients, 6 users, 44 bottles. Open
 signup behind a honeypot field and per-IP rate limits (login 15, signup 8 per
 10 min); scans capped at 15 per user per day and 60 shared. Logged-out visitors
 can browse `/explore` and `/recipe/<id>`. `check_specs.py`: 0 flags;
@@ -41,12 +41,12 @@ can browse `/explore` and `/recipe/<id>`. `check_specs.py`: 0 flags;
 
 | id | user | bottles | mixers ticked | makeable | one-away |
 |---|---|---|---|---|---|
-| 1 | aaron | 23 | 22 / 52 | 44 | 79 |
+| 1 | aaron | 23 | 22 / 52 | 48 | 85 |
 | 2 | Avishka | 0 | 0 | 0 | 0 |
 | 3 | Rajapaksha | 0 | 0 | 0 | 0 |
-| 4 | lenasheh (Shehan) | 16 | 3 | 0 | 14 |
-| 5 | Maho | 1 | 12 | 1 | 16 |
-| 6 | Avicci | 4 | 9 | 6 | 48 |
+| 4 | lenasheh (Shehan) | 16 | 3 | 0 | 15 |
+| 5 | Maho | 1 | 12 | 1 | 18 |
+| 6 | Avicci | 4 | 9 | 6 | 52 |
 
 Tonight's empty-bar onboarding and Quick Kitchen Check are aimed at the three
 users on 0. **Avicci signed up on 2026-11-22**, the first person through open
@@ -204,10 +204,14 @@ positives.
   runner): restart after editing one. `python app.py` runs with debug on.
 - **The laptop is Windows PowerShell 5.1:** no `&&`, no `python3` (use
   `venv\Scripts\python.exe`). Say which machine and shell a command is for.
-- **Sandboxes.** Cowork can't commit (it can't remove `.git/index.lock`):
-  Aaron runs `del .git\index.lock`, then commit and push, by hand. Antigravity's
-  default sandbox blocks `.git`, `npm`/`npx`, network and `.env` writes; run
-  those outside it.
+- **Cloud Claude sessions (phone or web) can do the whole deploy** through the
+  linked laptop, as of 2026-12-30: migrations run in the laptop's sandbox and
+  reach Neon. Git commits and writes to `bomu.db` there need Aaron's delete
+  permission for the folder first, or lock and journal files are left behind.
+  `git push` has no login there: attach the GitHub repo to the session, carry
+  the commits over in a `git bundle`, and push from the clone.
+- **Antigravity's default sandbox** blocks `.git`, `npm`/`npx`, network and
+  `.env` writes; run those outside it.
 
 ---
 
@@ -240,14 +244,14 @@ functions, so a malformed import row fails open. Validate in the import script.
 
 ### recipes
 
-188 rows; `instructions` carries a `[BOMU_REWRITTEN_v1]` marker (stripped by
+198 rows; `instructions` carries a `[BOMU_REWRITTEN_v1]` marker (stripped by
 `clean_instructions`) and holds **numbered steps only**: `instruction_steps()`
 numbers every line, so prose there renders as a step (it did, on every recipe,
-for three months). Prose goes in `about` (all 188; origin and flavour) or
-`tip` (142; "Worth knowing"), from `about_text.py` keyed by recipe name.
+for three months). Prose goes in `about` (all 198; origin and flavour) or
+`tip` (152; "Worth knowing"), from `about_text.py` keyed by recipe name.
 `check_specs.py` flags violations under SHAPE. Images: 67 TheCocktailDB
 `image_url`s and 104 studio WebPs at `static/recipes/<slug>.webp`;
-`recipe_image_url()` prefers the local file. The other 17 borrow another
+`recipe_image_url()` prefers the local file. The other 27 borrow another
 drink's photo until #26 is done.
 
 **Copy rules** (also in the `about_text.py` and `enhance_text.py` docstrings):
@@ -411,6 +415,9 @@ rolled back on error; match on name so a re-run is a no-op; journal/WAL guard.
 Check each spec against a named source (Difford's, IBA, Imbibe, PUNCH) and
 record the URL.
 
+**Every recipe needs at least one Mixers row.** Whisky and water (Mizuwari)
+made anyone with one whisky bottle 1-ready, which hides Quick Kitchen Check.
+
 Prefer existing ingredients: a new checklist row starts **unticked for every
 existing user**, so its recipes stay invisible until people update their
 Mixers. Justify each one in the script's docstring. Prefer recipes needing ONE
@@ -493,9 +500,10 @@ and status pills stay rounded.
     satisfies the Prosecco/Champagne/wine checklist rows (affects no one today);
     login and signup rate limits live in process memory, so they're per Vercel
     instance.
-26. **Next Antigravity session: generate 17 recipe photos.** The mezcal and gin
-    drinks from `import_mezcal_gin_2026_12.py` show other drinks' photos as
-    stand-ins. File names, what each should show and the house style are in
+26. **Next Antigravity session: generate 27 recipe photos.** The drinks from
+    `import_mezcal_gin_2026_12.py` (17) and `import_vodka_whiskey_2026_12.py`
+    (10) show other drinks' photos as stand-ins. File names, what each should
+    show and the house style are in
     [`docs/photo-standins.md`](docs/photo-standins.md). Saving
     `static/recipes/<slug>.webp` is enough; no database change.
 
@@ -505,22 +513,6 @@ and status pills stay rounded.
 
 Copies of the newest 2 entries; every entry, oldest first, is in
 [`docs/session-log.md`](docs/session-log.md).
-
-### 2026-11-24 — Cocktail specimen icon overhaul: accurate tones, gradients, garnishes, and 4 new vessels (Antigravity)
-
-Reviewed the `cocktail_specimen` list icons after Aaron flagged identical red highballs on the `/one-away` Cranberry Juice card (`Cape Codder`, `Sex on the Beach`, `Woo Woo`), prototyped a side-by-side comparison sheet first, and rolled the upgrade out across all templates.
-
-**Changed:**
-- `app.py`: expanded `glass_kind()` from 6 to 10 vessels (`copper_mug`, `wine`, `warm_mug`, `shot`, plus existing 6); fixed `_classify_liquid_tone()` to read non-optional ingredients only (rescuing 18 classics like `Old Fashioned`, `Manhattan`, and `Whiskey Sour` from the optional-cherry crimson bug) and added 6 new tones/gradients (`coral`, `sunrise`, `float_ruby`, `swizzle`, `layered_b52`, `copper`); added `_classify_drink_garnish()` and `drink_garnish` Jinja filter cached alongside `tone` and `style` in `_recipe_meta_map()`.
-- `templates/base.html`: added `--tone-glow` / border CSS for the 6 new tones and a single shared hidden `<svg><defs>` block right after `<body>` defining `grad-sunrise`, `grad-ny-sour`, `grad-swizzle`, `grad-b52`, `grad-copper`, and `grad-irish` (zero duplicate IDs per page).
-- `templates/components/icons.html`: added outline SVGs for the 4 new vessels in `glass_icon()`; upgraded `cocktail_specimen(glass, tone, garnish)` to remove hardcoded coupe twists and martini olive picks, support all 10 vessels (with `warm_mug` keeping non-espresso tones like `Hot Toddy` golden instead of coffee brown), and render at most 1 data-driven micro-garnish (`lime_wedge`, `lime_wheel`, `orange_slice`, `mint`, `salt_rim`, `twist`, `cherry_pick`, `olive_pick`, `foam`) per glass.
-- `templates/explore.html`, `templates/one_away.html`, `templates/saved.html`, `templates/tonight.html`: wired `|drink_garnish` into all 7 `cocktail_specimen(...)` call sites. **Untouched:** `matching.py`, `database.py`, schema, `bomu.db`, Neon.
-
-**Verified:** `verify_routes.py` (all routes + `171 ok, 0 failed`), `check_specs.py` (0 flags), `app.py` CRLF intact (`1868` CRLF, `0` LF-only), zero `|safe` in templates, all 171 recipes produce valid `(kind, tone, garnish)` triples (108 distinct combinations vs. ~32 before), and rendered `/one-away` and `/explore` HTML each contain 6 unique `linearGradient` IDs and new tones.
-
-**Gotchas hit:** Updating `icons.html` with a bare `{%- else -%}` target matched both `glass_icon` and `cocktail_specimen` — caught immediately and replaced cleanly; `warm_mug` needed a tone branch so `Hot Toddy` does not inherit `grad-irish`.
-
-**Open / next:** Spot-check the updated icons on live `www.bomu.lol`; backlog `#17` Neon password rotation, `#23` last-seen tracking, and sending sign-in links to friends.
 
 ### 2026-12-30 — Scanner rebuilt, dead API key replaced, 17 mezcal and gin recipes (Claude)
 
@@ -535,3 +527,15 @@ Reviewed the `cocktail_specimen` list icons after Aaron flagged identical red hi
 **Gotchas hit:** `base.html` styles `input[type="file"]` at full width, which beat a plain class and laid one invisible input over the other button; only a real browser click caught it. Ordinary flashes fade after 4 s, so Aaron's screenshot of the failure showed nothing. A key changed in `.env` alone does nothing for the live site.
 
 **Open / next:** Antigravity: #26, the 17 photos. Not yet tried on live: several photos in one scan. Aaron: #17 Neon password. Then #23 (last-seen) and sign-in links for friends.
+
+### 2026-12-30 (second session) — 10 vodka and whiskey recipes (Claude)
+
+**Catalog 188 -> 198** (`import_vodka_whiskey_2026_12.py`, run on `bomu.db` and Neon). Vodka: Vodka Collins, French 76, Caipiroska, Vodka Basil Smash, Vodka Mojito. Whiskey: Japanese Highball, Cablegram, Presbyterian, Whiskey Rickey, Blinker. Aaron asked for fresh or fizzy vodka drinks and Japanese, Scotch, bourbon or rye ones, existing ingredients only: one bottle each, no new Mixers rows. Copy in `about_text.py`; source URLs and changed measures are in the script. Aaron went from 44 to 48 makeable on live.
+
+**Photos:** all 10 use stand-ins and were added to `docs/photo-standins.md` (17 -> 27).
+
+**Verified:** `verify_routes.py` 0 failures, `check_specs.py` 0 flags across 198, `sweep_namematch.py` 0 BROKEN, 198 on live `/explore` after the deploy.
+
+**Gotchas hit:** Mizuwari (whisky and water) was on the first list and `verify_routes.py` failed on it: with no mixer to tick, one whisky bottle makes a user 1-ready and hides Quick Kitchen Check, which would have hit Shehan. Cablegram replaced it. The old note that Claude can't commit or push was out of date; see Gotchas.
+
+**Open / next:** Antigravity: #26, the 27 photos. Not yet tried on live: several photos in one scan. Aaron: #17 Neon password. Then #23 (last-seen) and sign-in links for friends.
