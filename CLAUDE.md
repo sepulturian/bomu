@@ -515,20 +515,6 @@ and status pills stay rounded.
 Copies of the newest 2 entries; every entry, oldest first, is in
 [`docs/session-log.md`](docs/session-log.md).
 
-### 2026-12-30 — Scanner rebuilt, dead API key replaced, 17 mezcal and gin recipes (Claude)
-
-**Scanner outage.** Aaron's scans kept failing with "give it another try in a minute". Vercel's log showed `401 Unauthorized` from Anthropic: the `ANTHROPIC_API_KEY` in Vercel was dead (credit was fine at $8.15). Aaron made a new key, updated Vercel and `.env`, and redeployed; a one-photo scan went through on live at 13:57.
-
-**Scanner rebuilt** (`app.py`, `scan.html`, `components/photo_upload.html`, `base.html`): one page, `/scan`, replaces the bottle and shelf pages (`/scan-bulk` is an alias; `scan_bulk.html` and `confirm_bottle.html` deleted). Up to 6 photos per scan in one Claude call, separate "Take a photo" and "Choose photos" buttons (the old input had `capture`, which forced the camera), previews with remove, and errors that say whether retrying helps and carry a code. Uploads are read in memory, so there is no upload folder.
-
-**Catalog 171 -> 188** (`import_mezcal_gin_2026_12.py`, run on `bomu.db` and Neon): 9 mezcal, 8 gin, including the first gin Dry Martini, plus 3 Mixers rows (`Fresh basil`, `Green grapes`, `Pineapple syrup`). Copy in `about_text.py`; each spec's source URL is in the script. Also: yellow Chartreuse no longer suggests green (`suggestions.py`), and basil drinks get a green icon.
-
-**Verified:** `verify_routes.py` 0 failures, `check_specs.py` 0 flags across 188, `sweep_namematch.py` 0 BROKEN, 188 on live `/explore`, no errors in Vercel's last hour. The picker was driven in a phone-sized Chromium with six 12 MP photos and a fake Claude client.
-
-**Gotchas hit:** `base.html` styles `input[type="file"]` at full width, which beat a plain class and laid one invisible input over the other button; only a real browser click caught it. Ordinary flashes fade after 4 s, so Aaron's screenshot of the failure showed nothing. A key changed in `.env` alone does nothing for the live site.
-
-**Open / next:** Antigravity: #26, the 17 photos. Not yet tried on live: several photos in one scan. Aaron: #17 Neon password. Then #23 (last-seen) and sign-in links for friends.
-
 ### 2026-12-30 (second session) — 10 vodka and whiskey recipes (Claude)
 
 **Catalog 188 -> 198** (`import_vodka_whiskey_2026_12.py`, run on `bomu.db` and Neon). Vodka: Vodka Collins, French 76, Caipiroska, Vodka Basil Smash, Vodka Mojito. Whiskey: Japanese Highball, Cablegram, Presbyterian, Whiskey Rickey, Blinker. Aaron asked for fresh or fizzy vodka drinks and Japanese, Scotch, bourbon or rye ones, existing ingredients only: one bottle each, no new Mixers rows. Copy in `about_text.py`; source URLs and changed measures are in the script. Aaron went from 44 to 48 makeable on live.
@@ -540,3 +526,17 @@ Copies of the newest 2 entries; every entry, oldest first, is in
 **Gotchas hit:** Mizuwari (whisky and water) was on the first list and `verify_routes.py` failed on it: with no mixer to tick, one whisky bottle makes a user 1-ready and hides Quick Kitchen Check, which would have hit Shehan. Cablegram replaced it. The old note that Claude can't commit or push was out of date; see Gotchas.
 
 **Open / next:** Antigravity: #26, the 27 photos. Not yet tried on live: several photos in one scan. Aaron: #17 Neon password. Then #23 (last-seen) and sign-in links for friends.
+
+### 2026-12-30 (third session) — 13 recipe photos + recipe dock Home button & mobile UX polish (Antigravity)
+
+**Multi-photo scan confirmed working on live** by Aaron earlier today.
+
+**Recipe photos (104 -> 117 studio WebPs, commit `3b44f3a`):** Generated and deployed 13 of the 27 missing December 2026 recipe photos at `480×480` WebP (13.6–24.8 KB each) after a 3-drink style check (`naked_and_famous`, `mezcal_margarita`, `japanese_highball`), followed by `mezcal_paloma`, `mezcal_mule`, `medicina_latina`, `maximilian_affair`, `single_village_fix`, `division_bell`, `mezcal_last_word`, `gin_fizz`, `gin_it`, and `bronx`. Hit image-generation quota (`HTTP 429 RESOURCE_EXHAUSTED`, ~5 h reset) partway through Batch 2; updated `docs/photo-standins.md` and Backlog #26 to the 14 remaining.
+
+**Recipe dock Home button & mobile UX polish (commit `122fe69`):** Aaron flagged no Home navigation on `/recipe/<id>` (which hides both topbar and 4-tab bar). Added a `home` icon (`templates/components/icons.html`) paired with `< Back` in a single shared-border `.dock-nav-group` (`templates/recipe.html`) when logged in, plus all 7 findings from a `pro` mobile UX review: omitted duplicate `.dock-home` and shortened `Match my bar` -> `Sign up` when logged out (with matching `44px` Plus Jakarta Sans dock controls and `<=430px` Back-label collapse); bumped dock and `#reset-pours` tap targets to `44px` and fixed `box-sizing` safe-area clipping on `.bartender-dock` and `.tabbar` (`templates/base.html`); raised mobile hero height (`244px`, `object-position: center 20%`, lighter upper scrim, `-52px` title overlap) so tall rims/garnishes aren't cropped; tightened `< Back` origin + self-loop guard after POST-redirects; moved `+1 more bottle(s)` out of `<button class="pour-row">` into a sibling zest button with `aria-expanded`; replaced whole-row `opacity: 0.86` on optional rows with `.is-optional` text dimming and drew `.is-missing`'s terracotta bar via `::before` to keep checkboxes aligned; added `:focus-visible` outlines, replaced hardcoded `#0b0907`/`#15110d` with CSS tokens, and replaced `&middot;` with `·`. Updated `verify_routes.py` logged-out CTA assertion (`Sign up`).
+
+**Verified:** `verify_routes.py` 0 failures (`198 ok, 0 failed`), `check_specs.py` 0 flags across 198, mobile browser check at `390×844` and `360×844` (zero horizontal overflow, clean hero framing), and Aaron verified the logged-in dock on a local SQLite preview.
+
+**Gotchas hit:** Image-generation quota capped at ~13–14 generations per ~5 h window (`gin_fizz.webp` also has a slightly thicker foam cap if Aaron wants a redo later). `verify_routes.py` asserts exact logged-out CTA text on `/recipe/1` (`Match my bar` -> `Sign up`). Generating a local preview login link touches `bomu.db` — never stage `bomu.db`.
+
+**Open / next:** Antigravity: finish remaining 14 photos in `docs/photo-standins.md` (#26) once image quota resets (and optionally redo `gin_fizz.webp`). Aaron: #17 Neon password. Then #23 (last-seen) and sign-in links for friends.
