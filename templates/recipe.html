@@ -3,12 +3,12 @@
 {% set hide_topbar = true %}
 {% set hide_tabbar = true %}
 
-{% block title %}{{ recipe.name }} &middot; Bomu{% endblock %}
+{% block title %}{{ recipe.name }} · Bomu{% endblock %}
 
 {% block meta %}
 {% set meta_img = recipe|recipe_image %}
 <meta property="og:type" content="website">
-<meta property="og:title" content="{{ recipe.name }} &middot; Bomu">
+<meta property="og:title" content="{{ recipe.name }} · Bomu">
 <meta property="og:description" content="{{ recipe.about or 'Cocktail recipe with oz & ml specs on Bomu.' }}">
 <meta property="og:url" content="{{ request.url }}">
 {% if meta_img %}
@@ -27,7 +27,7 @@
     }
 
     .recipe-hero-media {
-        height: 205px;
+        height: 244px;
         position: relative;
         overflow: hidden;
         background: var(--bg-base);
@@ -37,7 +37,7 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
-        object-position: center 38%;
+        object-position: center 20%;
         display: block;
     }
 
@@ -46,10 +46,10 @@
         position: absolute;
         inset: 0;
         background: linear-gradient(180deg,
-            rgba(11, 9, 7, 0.14) 0%,
-            rgba(11, 9, 7, 0.36) 48%,
-            rgba(11, 9, 7, 0.92) 86%,
-            #0b0907 100%);
+            rgba(11, 9, 7, 0.04) 0%,
+            rgba(11, 9, 7, 0.18) 42%,
+            rgba(11, 9, 7, 0.86) 80%,
+            var(--bg-base) 100%);
     }
 
     .recipe-hero-noimg {
@@ -57,7 +57,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(180deg, #1b1510 0%, #0b0907 100%);
+        background: linear-gradient(180deg, #1b1510 0%, var(--bg-base) 100%);
         color: rgba(213, 162, 62, 0.25);
     }
 
@@ -81,7 +81,7 @@
         position: relative;
         z-index: 2;
         padding: 0 1.15rem 0.2rem;
-        margin-top: -64px;
+        margin-top: -52px;
     }
 
     .recipe-hero-overlay.is-noimg {
@@ -129,6 +129,10 @@
         border-top: 1px solid var(--hairline);
     }
 
+    .pour-wrap {
+        border-bottom: 1px solid var(--hairline);
+    }
+
     .pour-row {
         width: 100%;
         display: flex;
@@ -139,16 +143,35 @@
         border-radius: 0;
         background: transparent;
         border: none;
-        border-bottom: 1px solid var(--hairline);
         text-align: left;
         cursor: pointer;
         color: var(--ink);
         transition: opacity var(--dur-snap) var(--ease-snap), background var(--dur-snap) var(--ease-snap);
     }
 
+    .pour-row:focus-visible {
+        outline: 2px solid var(--zest);
+        outline-offset: -2px;
+        border-radius: 6px;
+    }
+
     .pour-row.is-missing {
-        border-left: 2px solid var(--terracotta);
-        padding-left: 0.65rem;
+        position: relative;
+    }
+
+    .pour-row.is-missing::before {
+        content: "";
+        position: absolute;
+        left: -0.65rem;
+        top: 0.55rem;
+        bottom: 0.55rem;
+        width: 2px;
+        border-radius: 1px;
+        background: var(--terracotta);
+    }
+
+    .pour-row.is-optional .pour-name {
+        color: var(--ink-champagne);
     }
 
     .pour-row.is-checked {
@@ -196,7 +219,7 @@
 
     .pour-opt-tag {
         font-size: 0.72rem;
-        color: var(--ink-faint);
+        color: var(--ink-dim);
         font-weight: 500;
         font-style: normal;
         margin-left: 0.35rem;
@@ -222,15 +245,37 @@
         text-overflow: ellipsis;
     }
 
+    .pour-more-wrap {
+        padding: 0 0 0.45rem calc(22px + 0.72rem);
+        font-size: 0.78rem;
+        color: var(--ink-champagne);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
     .pour-more-bottles {
-        color: var(--ink-dim);
-        font-weight: 500;
+        color: var(--zest);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        background: none;
+        border: none;
+        padding: 0.2rem 0.25rem 0.2rem 0;
+        min-height: 36px;
+        font: inherit;
+        font-weight: 600;
         cursor: pointer;
     }
 
     .pour-more-bottles:hover {
-        color: var(--zest);
-        text-decoration: underline;
+        color: var(--zest-hover);
+    }
+
+    .pour-more-bottles:focus-visible {
+        outline: 2px solid var(--zest);
+        outline-offset: 2px;
+        border-radius: 4px;
     }
 
     .pour-missing-bar {
@@ -326,7 +371,7 @@
 
     /* Unified Frosted Bartender Dock */
     .container {
-        padding-bottom: 92px;
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
     }
 
     .bartender-dock {
@@ -337,8 +382,9 @@
         max-width: 480px;
         margin: 0 auto;
         z-index: 90;
-        height: 62px;
-        padding: 0 1rem env(safe-area-inset-bottom, 0px);
+        height: auto;
+        min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+        padding: 10px 0.85rem calc(10px + env(safe-area-inset-bottom, 0px));
         background: #120e0b;
         border-top: 1px solid rgba(255, 236, 214, 0.12);
         box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.42);
@@ -356,81 +402,161 @@
         right: 0;
         bottom: 100%;
         height: 28px;
-        background: linear-gradient(180deg, rgba(11, 9, 7, 0) 0%, rgba(11, 9, 7, 0.86) 72%, #0b0907 100%);
+        background: linear-gradient(180deg, rgba(11, 9, 7, 0) 0%, rgba(11, 9, 7, 0.86) 72%, var(--bg-base) 100%);
         pointer-events: none;
+    }
+
+    .dock-nav-group {
+        display: inline-flex;
+        align-items: center;
+        height: 44px;
+        border-radius: 9px;
+        background: var(--bg-surface);
+        border: 1px solid rgba(255, 236, 214, 0.12);
+        overflow: hidden;
+        flex-shrink: 0;
     }
 
     .dock-back {
         display: inline-flex;
         align-items: center;
         gap: 0.25rem;
-        height: 36px;
-        padding: 0 0.75rem 0 0.45rem;
-        border-radius: 9px;
-        background: var(--bg-surface);
-        border: 1px solid rgba(255, 236, 214, 0.12);
+        height: 100%;
+        padding: 0 0.72rem 0 0.45rem;
+        border: none;
+        border-radius: 0;
+        background: transparent;
         color: var(--ink-champagne);
         font-family: var(--font-body);
         font-weight: 600;
         font-size: 0.82rem;
-        transition: color var(--dur-snap) var(--ease-snap), background var(--dur-snap) var(--ease-snap), border-color var(--dur-snap) var(--ease-snap);
+        white-space: nowrap;
+        transition: color var(--dur-snap) var(--ease-snap), background var(--dur-snap) var(--ease-snap), transform var(--dur-snap) var(--ease-snap);
     }
 
     .dock-back:hover {
         background: var(--bg-active);
-        border-color: rgba(255, 236, 214, 0.2);
         color: var(--ink);
     }
 
+    .dock-back:active {
+        background: var(--bg-active);
+        transform: scale(0.97);
+    }
+
+    .dock-home {
+        width: 42px;
+        height: 100%;
+        border: none;
+        border-left: 1px solid var(--hairline);
+        border-radius: 0;
+        background: transparent;
+        color: var(--ink-champagne);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: color var(--dur-snap) var(--ease-snap), background var(--dur-snap) var(--ease-snap), transform var(--dur-snap) var(--ease-snap);
+    }
+
+    .dock-home svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    .dock-home:hover {
+        background: var(--bg-active);
+        color: var(--ink);
+    }
+
+    .dock-home:active {
+        background: var(--bg-active);
+        transform: scale(0.97);
+    }
+
+    .dock-back:focus-visible,
+    .dock-home:focus-visible {
+        outline: 2px solid var(--zest);
+        outline-offset: -2px;
+    }
+
+    @media (max-width: 430px) {
+        .dock-back {
+            width: 42px;
+            padding: 0;
+            justify-content: center;
+        }
+
+        .dock-back span {
+            display: none;
+        }
+    }
+
     .batch-toggle {
-        height: 36px;
-        padding: 2px;
+        height: 44px;
+        padding: 3px;
         border-radius: 9px;
-        min-width: 86px;
+        min-width: 88px;
+        flex-shrink: 0;
     }
 
     .batch-toggle .segmented-item {
         font-family: var(--font-body);
         font-variant-numeric: tabular-nums;
-        min-height: 30px;
-        padding: 0 0.55rem;
-        font-size: 0.78rem;
+        min-height: 38px;
+        padding: 0 0.6rem;
+        font-size: 0.82rem;
         border-radius: 7px;
+    }
+
+    .batch-toggle .segmented-item:active {
+        transform: scale(0.97);
+    }
+
+    .batch-toggle .segmented-item:focus-visible {
+        outline: 2px solid var(--zest);
+        outline-offset: 1px;
     }
 
     .dock-rate-group {
         display: flex;
         align-items: center;
         gap: 0.4rem;
+        flex-shrink: 0;
     }
 
     .dock-save-btn {
-        height: 36px;
-        padding: 0 0.78rem;
-        gap: 0.35rem;
+        height: 44px;
+        padding: 0 0.85rem;
+        gap: 0.38rem;
         border-radius: 9px;
-        border: 1px solid rgba(255, 236, 214, 0.12);
-        background: var(--bg-surface);
+        border: 1px solid rgba(255, 236, 214, 0.2);
+        background: rgba(255, 236, 214, 0.06);
         color: var(--ink);
         font-family: var(--font-body);
-        font-size: 0.82rem;
+        font-size: 0.84rem;
         font-weight: 600;
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        white-space: nowrap;
         cursor: pointer;
-        transition: color var(--dur-snap) var(--ease-snap), background var(--dur-snap) var(--ease-snap), border-color var(--dur-snap) var(--ease-snap);
+        transition: color var(--dur-snap) var(--ease-snap), background var(--dur-snap) var(--ease-snap), border-color var(--dur-snap) var(--ease-snap), transform var(--dur-snap) var(--ease-snap);
     }
 
     .dock-save-btn svg {
-        width: 15px;
-        height: 15px;
+        width: 16px;
+        height: 16px;
         flex-shrink: 0;
     }
 
     .dock-save-btn:hover {
         background: var(--bg-active);
-        border-color: rgba(255, 236, 214, 0.2);
+        border-color: rgba(255, 236, 214, 0.28);
+    }
+
+    .dock-save-btn:active {
+        background: var(--bg-active);
+        transform: scale(0.97);
     }
 
     .dock-save-btn.is-up {
@@ -439,15 +565,81 @@
         border-color: var(--zest-border);
     }
 
+    .dock-login-btn {
+        height: 44px;
+        padding: 0 0.72rem;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 236, 214, 0.14);
+        background: var(--bg-surface);
+        color: var(--ink-champagne);
+        font-family: var(--font-body);
+        font-size: 0.82rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        transition: color var(--dur-snap) var(--ease-snap), background var(--dur-snap) var(--ease-snap), transform var(--dur-snap) var(--ease-snap);
+    }
+
+    .dock-login-btn:hover {
+        background: var(--bg-active);
+        color: var(--ink);
+    }
+
+    .dock-login-btn:active {
+        background: var(--bg-active);
+        transform: scale(0.97);
+    }
+
+    .dock-signup-btn {
+        height: 44px;
+        padding: 0 0.88rem;
+        border-radius: 9px;
+        border: 1px solid var(--zest);
+        background: var(--zest);
+        color: var(--ink-on-zest);
+        font-family: var(--font-body);
+        font-size: 0.82rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        transition: background var(--dur-snap) var(--ease-snap), border-color var(--dur-snap) var(--ease-snap), transform var(--dur-snap) var(--ease-snap);
+    }
+
+    .dock-signup-btn:hover {
+        background: var(--zest-hover);
+        border-color: var(--zest-hover);
+    }
+
+    .dock-signup-btn:active {
+        transform: scale(0.97);
+    }
+
     .dock-more {
         position: relative;
     }
 
     .dock-more-btn {
-        width: 36px;
-        height: 36px;
+        width: 44px;
+        height: 44px;
         border-radius: 9px;
         border: 1px solid rgba(255, 236, 214, 0.12);
+        background: var(--bg-surface);
+        color: var(--ink-dim);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: color var(--dur-snap) var(--ease-snap), background var(--dur-snap) var(--ease-snap), border-color var(--dur-snap) var(--ease-snap), transform var(--dur-snap) var(--ease-snap);
+    }
+
+    .dock-more-btn:active {
+        background: var(--bg-active);
+        transform: scale(0.97);
+    }
         background: var(--bg-surface);
         color: var(--ink-dim);
         display: inline-flex;
@@ -547,7 +739,7 @@
         }
 
         .recipe-hero-media::after {
-            background: linear-gradient(90deg, rgba(12, 9, 7, 0) 55%, #15110d 100%);
+            background: linear-gradient(90deg, rgba(12, 9, 7, 0) 55%, var(--bg-elevated) 100%);
         }
 
         .recipe-hero-noimg {
@@ -610,7 +802,7 @@
 <div class="recipe-col-left">
 <div class="section-row" style="margin: 0.25rem 0 0.4rem;">
     <h2>Pour list</h2>
-    <button type="button" id="reset-pours" class="section-link" style="background: none; border: none; cursor: pointer; display: none; min-height: 28px;">
+    <button type="button" id="reset-pours" class="section-link" style="background: none; border: none; cursor: pointer; display: none; min-height: 44px; padding: 0 0.25rem; align-items: center;">
         Reset checks
     </button>
 </div>
@@ -625,9 +817,8 @@
         {% set same_single = (hints|length == 1) and (first_short|lower == i.raw_name|lower or i.raw_name|lower in first_short|lower) %}
         {% set note_dup = (not clean_note) or (clean_note|lower == i.raw_name|lower) or (clean_note|lower in i.raw_name|lower) %}
         <div class="pour-wrap">
-            <button type="button" class="pour-row {% if is_missing %}is-missing{% endif %}"
-                    data-pour-id="{{ i.id }}" aria-pressed="false"
-                    {% if is_optional %}style="opacity: 0.86;"{% endif %}>
+            <button type="button" class="pour-row {% if is_missing %}is-missing{% endif %} {% if is_optional %}is-optional{% endif %}"
+                    data-pour-id="{{ i.id }}" aria-pressed="false">
                 <span class="pour-circle">{{ ui_icon("check") }}</span>
                 <span class="pour-info">
                     <span class="pour-name">
@@ -639,9 +830,7 @@
                     {% if is_missing %}
                         <span class="pour-sub is-missing" style="display: block;">Missing from bar</span>
                     {% elif hints and not same_single %}
-                        <span class="pour-sub" style="display: block;">
-                            <span>{{ first_short }}</span>{% if hints|length > 1 %}<span class="pour-all-bottles" hidden>{% for b in hints[1:] %}, {{ b|short_name }}{% endfor %}</span><span class="pour-more-bottles" data-extra="{{ hints|length - 1 }}"> &middot; +{{ hints|length - 1 }} more</span>{% endif %}
-                        </span>
+                        <span class="pour-sub" style="display: block;">{{ first_short }}</span>
                     {% endif %}
                 </span>
                 <span class="pour-measure">
@@ -661,6 +850,12 @@
                     {% endif %}
                 </span>
             </button>
+            {% if not is_missing and hints and not same_single and hints|length > 1 %}
+                <div class="pour-more-wrap">
+                    <span class="pour-all-bottles" hidden>{% for b in hints[1:] %}{{ ', ' if not loop.first else '' }}{{ b|short_name }}{% endfor %}</span>
+                    <button type="button" class="pour-more-bottles" aria-expanded="false" data-extra="{{ hints|length - 1 }}">+{{ hints|length - 1 }} more bottle{{ 's' if hints|length > 2 else '' }}</button>
+                </div>
+            {% endif %}
             {% if logged_in and is_missing %}
                 {% set sugs = i.raw_name|suggestions %}
                 {% if sugs %}
@@ -741,8 +936,8 @@
                      {% if e.source %}title="{{ e.source }}"{% endif %}>
                     {%- if e.source and 'Common bar practice' in e.source %}Bartender's habit{% else %}By the book{% endif -%}
                     {%- if logged_in -%}
-                        {%- if e.id in enhancement_have %} &middot; <span style="color: var(--sage);">In your bar</span>
-                        {%- elif e.ingredient_name %} &middot; Needs {{ e.ingredient_name }}{% endif -%}
+                        {%- if e.id in enhancement_have %} · <span style="color: var(--sage);">In your bar</span>
+                        {%- elif e.ingredient_name %} · Needs {{ e.ingredient_name }}{% endif -%}
                     {%- endif -%}
                 </div>
             </div>
@@ -753,11 +948,21 @@
 </div>
 
 <nav class="bartender-dock" aria-label="Cocktail actions">
-    <a href="{{ '/' if logged_in else '/explore' }}" class="dock-back"
-       onclick="if (document.referrer && document.referrer.indexOf(window.location.host) !== -1) { history.back(); return false; }">
-        {{ ui_icon("back", "btn-icon") }}
-        <span>Back</span>
-    </a>
+    <div class="dock-nav-group">
+        <a href="{{ '/' if logged_in else '/explore' }}" class="dock-back"
+           aria-label="Back"
+           onclick="try { if (document.referrer && new URL(document.referrer).origin === window.location.origin && document.referrer.split('#')[0] !== window.location.href.split('#')[0]) { history.back(); return false; } } catch (e) {}">
+            {{ ui_icon("back", "btn-icon") }}
+            <span>Back</span>
+        </a>
+        {% if logged_in %}
+        <a href="/" class="dock-home"
+           aria-label="Home"
+           title="Home">
+            {{ ui_icon("home") }}
+        </a>
+        {% endif %}
+    </div>
     <div class="segmented batch-toggle" role="group" aria-label="Batch size">
         <button type="button" class="segmented-item active" data-scale="1">1&times;</button>
         <button type="button" class="segmented-item" data-scale="2">2&times;</button>
@@ -791,8 +996,8 @@
     </div>
     {% else %}
     <div class="dock-rate-group">
-        <a href="/login" class="btn btn-ghost btn-sm">Log in</a>
-        <a href="/signup" class="btn btn-sm">Match my bar</a>
+        <a href="/login" class="dock-login-btn">Log in</a>
+        <a href="/signup" class="dock-signup-btn">Sign up</a>
     </div>
     {% endif %}
 </nav>
@@ -832,18 +1037,19 @@
         });
 
         document.querySelectorAll(".pour-more-bottles").forEach(function (btn) {
-            btn.addEventListener("click", function (e) {
-                e.preventDefault();
-                e.stopPropagation();
+            btn.addEventListener("click", function () {
                 var list = btn.previousElementSibling;
                 if (!list) return;
+                var extra = parseInt(btn.getAttribute("data-extra"), 10) || 1;
                 var expanded = list.hasAttribute("hidden");
                 if (expanded) {
                     list.removeAttribute("hidden");
-                    btn.textContent = " · less";
+                    btn.setAttribute("aria-expanded", "true");
+                    btn.textContent = "Show less";
                 } else {
                     list.setAttribute("hidden", "");
-                    btn.textContent = " · +" + btn.getAttribute("data-extra") + " more";
+                    btn.setAttribute("aria-expanded", "false");
+                    btn.textContent = "+" + extra + " more bottle" + (extra > 1 ? "s" : "");
                 }
             });
         });

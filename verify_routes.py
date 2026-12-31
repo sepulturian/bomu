@@ -635,7 +635,7 @@ def main():
                 rec_body = r_pub_rec.get_data(as_text=True)
                 if ('property="og:title"' not in rec_body
                         or 'property="og:image"' not in rec_body
-                        or "Match my bar" not in rec_body
+                        or "Sign up" not in rec_body
                         or "Missing from bar" in rec_body
                         or 'action="/rate/' in rec_body):
                     failures.append(("public /recipe", "missing OG tags/CTA or leaked personal bar state"))
