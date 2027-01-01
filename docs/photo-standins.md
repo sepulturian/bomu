@@ -1,4 +1,4 @@
-# Recipe photos to replace (14)
+# Recipe photos to replace (1)
 
 **For Antigravity.** These recipes were added 2026-12-30 with another drink's
 photo as a stand-in. Generate a real one for each and tick it off here.
@@ -27,22 +27,8 @@ drink from the photo.
 
 | Done | Recipe | File | Stand-in now | What it should show |
 |---|---|---|---|---|
-| [ ] | Gin Rickey | `gin_rickey.webp` | Ranch Water | Highball, ice, clear and fizzy, lime wedge |
-| [ ] | Dry Martini | `dry_martini.webp` | Dirty Martini | Martini glass, no ice, **crystal clear** (not cloudy), one green olive |
-| [ ] | Jasmine | `jasmine.webp` | Hemingway Daiquiri | Coupe, no ice, cloudy pale pink, lemon twist |
-| [ ] | Enzoni | `enzoni.webp` | Cardinale | Rocks glass, ice, cloudy pinkish red, no garnish |
-| [ ] | Gin Basil Smash | `gin_basil_smash.webp` | Southside | Rocks glass, ice, vivid cloudy green, no garnish |
-| [ ] | Vodka Collins | `vodka_collins.webp` | Juan Collins | Collins glass, ice, fizzy and nearly clear with a faint lemon haze, lemon slice, no cherry |
-| [ ] | French 76 | `french_76.webp` | French 75 (TheCocktailDB) | Champagne flute, no ice, pale gold and fizzy, lemon twist |
-| [ ] | Caipiroska | `caipiroska.webp` | Caipirinha (TheCocktailDB) | Rocks glass, crushed ice, cloudy pale green, crushed lime wedges in the drink |
-| [ ] | Vodka Basil Smash | `vodka_basil_smash.webp` | Southside | Rocks glass, ice, vivid cloudy green, no garnish |
-| [ ] | Vodka Mojito | `vodka_mojito.webp` | Mojito (TheCocktailDB) | Collins glass, crushed ice, clear and lightly fizzy, mint leaves through the ice, mint sprig |
-| [ ] | Cablegram | `cablegram.webp` | Horse's Neck | Highball, ice, cloudy light gold and fizzy, lemon slice (not a long peel) |
-| [ ] | Presbyterian | `presbyterian.webp` | Horse's Neck | Highball, ice, light gold and fizzy, lemon slice (not a long peel) |
-| [ ] | Whiskey Rickey | `whiskey_rickey.webp` | Mamie Taylor | Highball, ice, pale amber and fizzy, lime wedge in the drink |
 | [ ] | Blinker | `blinker.webp` | Brown Derby | Coupe, no ice, cloudy coral-pink, grapefruit twist |
 
-Recipes come from `import_mezcal_gin_2026_12.py` (the first 5) and
-`import_vodka_whiskey_2026_12.py` (the last 9). The other 13 of the original
-27 were generated and deployed on 2026-12-30. When all 14 are done, delete
-this file and Backlog #26 in `CLAUDE.md`.
+Blinker comes from `import_vodka_whiskey_2026_12.py`. The other 26 of the
+original 27 were generated and deployed across 2026-12-30 and 2027-01-01.
+When this last photo is done, delete this file and Backlog #26 in `CLAUDE.md`.

@@ -250,9 +250,9 @@ numbers every line, so prose there renders as a step (it did, on every recipe,
 for three months). Prose goes in `about` (all 198; origin and flavour) or
 `tip` (152; "Worth knowing"), from `about_text.py` keyed by recipe name.
 `check_specs.py` flags violations under SHAPE. Images: 67 TheCocktailDB
-`image_url`s and 117 studio WebPs at `static/recipes/<slug>.webp`;
-`recipe_image_url()` prefers the local file. The other 14 borrow another
-drink's photo until #26 is done.
+`image_url`s and 130 studio WebPs at `static/recipes/<slug>.webp`;
+`recipe_image_url()` prefers the local file. Only 1 (Blinker) still borrows
+another drink's photo until #26 is done.
 
 **Copy rules** (also in the `about_text.py` and `enhance_text.py` docstrings):
 
@@ -500,13 +500,12 @@ and status pills stay rounded.
     satisfies the Prosecco/Champagne/wine checklist rows (affects no one today);
     login and signup rate limits live in process memory, so they're per Vercel
     instance.
-26. **Next Antigravity session: generate remaining 14 recipe photos.**
-    13 of the original 27 from `import_mezcal_gin_2026_12.py` and
-    `import_vodka_whiskey_2026_12.py` were generated and deployed on
-    2026-12-30; the remaining 14 still show stand-ins. File names, what each
-    should show and the house style are in
+26. **Next Antigravity session: generate the last 1 recipe photo (Blinker).**
+    26 of the original 27 from `import_mezcal_gin_2026_12.py` and
+    `import_vodka_whiskey_2026_12.py` were generated and deployed across
+    2026-12-30 and 2027-01-01; only `blinker.webp` remains in
     [`docs/photo-standins.md`](docs/photo-standins.md). Saving
-    `static/recipes/<slug>.webp` is enough; no database change.
+    `static/recipes/blinker.webp` is enough; no database change.
 
 ---
 
